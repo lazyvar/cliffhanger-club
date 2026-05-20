@@ -42,23 +42,25 @@ On viewports `≤ 600px` the hero collapses to a centered single column (cover o
 
 ### 2. Stamped Verdicts ratings
 
-A second "paper" container below the hero, only rendered when `hasRated` is true (matches today's gate). When the user has not yet rated, render the existing `ratings-locked` message above a minimal version of the star-buttons form.
+A second "paper" container below the hero. The whole container always renders; what's inside it depends on whether the current user has rated (matches today's gate).
 
-**Header row:**
+**Header row** (always shown):
 - Left: monospace `— VERDICTS —` eyebrow.
-- Right: Georgia serif `4.2 avg · 5 of 6` (number bigger than the label). Only shown when there is at least one rating.
+- Right: Georgia serif `4.2 avg · 5 of 6` (number bigger than the label) when `hasRated && rated.length > 0`; otherwise the muted text `Rate to see others`.
 
-**Your verdict (current user's rating control):**
+**Your verdict** (always shown — this is the rating control):
 - Dashed border box (`2px dashed --border`), translucent white background.
 - Left: monospace two-line label `YOUR / VERDICT`.
-- Middle: the existing five star-button form, but visually larger (1.6rem font) and inline. Posts to `POST /books/:id/rating` exactly as today.
-- Right: small hint text `tap a star to change` when the user has rated; "clear" button retained as today.
+- Middle: the existing five star-button `<form>` posting to `POST /books/:id/rating`, visually larger (1.6rem font) and inline.
+- Right: when the user has rated, small hint text `tap a star to change` and the existing `clear` button (posts `rating=0`). When not yet rated, hint reads `tap a star to rate`.
 
-**Member stamps:**
-- Flex-wrap row of stamp cards, one per other member who has a rating.
-- Each stamp: 2px solid `--primary` border, white background, soft shadow, `padding: 0.6rem 0.9rem`, slight rotation (alternating `-2deg / 1.5deg / -1deg / 2deg` based on index modulo 4 — deterministic, so it doesn't reshuffle on rerender).
-- Inside the stamp: 28px circular avatar + a two-line stack of name (Georgia serif bold) and stars (gold filled / muted off).
-- Members who exist in `getRatingsForBook` but have `rating === null` are shown as a faded dashed stamp with the label `— awaiting —` in italic Georgia. (This is **new** — today we filter them out entirely.)
+**Member stamps** (only shown when `hasRated`):
+- Flex-wrap row of stamp cards, one per other member (not the current user).
+- Members with a non-null `rating`: 2px solid `--primary` border, white background, soft shadow, `padding: 0.6rem 0.9rem`, slight rotation (alternating `-2deg / 1.5deg / -1deg / 2deg` based on index modulo 4 — deterministic, so it doesn't reshuffle on rerender). Inside: 28px circular avatar + a two-line stack of name (Georgia serif bold) and stars (gold filled / muted off).
+- Members with `rating === null`: faded dashed-border stamp with the label `— awaiting —` in italic Georgia, same rotation rule. (This is **new** — today we filter them out entirely.)
+
+**Locked message** (only shown when `!hasRated`):
+- Below the "Your verdict" box, render the existing `Pick your rating to reveal what everyone else thought.` message in the muted/italic style used today.
 
 ## Order number
 

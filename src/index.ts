@@ -22,6 +22,7 @@ import {
   getCompletionStatus,
   getBooks,
   getBookById,
+  getBookOrderNumber,
   getBooksByUser,
   getUserByUsername,
   getRatingsForBook,
@@ -194,6 +195,7 @@ app.get('/books/:id', requireAuth(), async (c) => {
     return c.redirect('/books');
   }
 
+  const orderNumber = await getBookOrderNumber(c.env.DB, bookId);
   const ratings = await getRatingsForBook(c.env.DB, bookId);
   const myRating = ratings.find(r => r.user_id === user.id)?.rating ?? 0;
   const hasRated = myRating > 0;
@@ -204,6 +206,9 @@ app.get('/books/:id', requireAuth(), async (c) => {
 
   const stars = (filled: number) =>
     [1, 2, 3, 4, 5].map(n => `<span class="star ${n <= filled ? 'on' : 'off'}">★</span>`).join('');
+
+  const orderLabel = `No ${String(orderNumber).padStart(2, '0')}`;
+  const others = ratings.filter(r => r.user_id !== user.id);
 
   return c.html(`<!DOCTYPE html>
 <html lang="en">
@@ -234,59 +239,73 @@ app.get('/books/:id', requireAuth(), async (c) => {
   <div class="container">
     <a href="/books" class="back-link">← Back to Books</a>
 
-    <div class="book-detail">
-      <div class="book-detail-cover">
-        ${book.cover_url
-          ? `<img src="${book.cover_url}" alt="Cover of ${book.title}" class="book-detail-cover-img" loading="lazy">`
-          : `<div class="book-detail-cover-placeholder" aria-hidden="true">${book.title.charAt(0)}</div>`}
-      </div>
-      <div class="book-detail-meta">
-        <h1 class="book-detail-title">${book.title}</h1>
-        <p class="book-detail-author">by ${book.author}</p>
+    <section class="book-paper">
+      <div class="book-hero">
+        <div class="book-hero-cover">
+          ${book.cover_url
+            ? `<img src="${book.cover_url}" alt="Cover of ${book.title}" class="book-hero-cover-img" loading="lazy">`
+            : `<div class="book-hero-cover-placeholder" aria-hidden="true">${book.title.charAt(0)}</div>`}
+        </div>
+        <div class="book-hero-meta">
+          <div class="book-eyebrow book-hero-eyebrow">Cliffhanger Club · ${orderLabel}</div>
+          <h1 class="book-hero-title">${book.title}</h1>
+          <p class="book-hero-author">by ${book.author}</p>
 
-        <a href="/profile/${book.added_by_name.toLowerCase()}" class="book-detail-picker">
-          <img src="${book.added_by_avatar}" alt="${book.added_by_name}" class="book-detail-avatar">
-          <span>Picked by ${book.added_by_name}</span>
-        </a>
+          <a href="/profile/${book.added_by_name.toLowerCase()}" class="book-picker">
+            <img src="${book.added_by_avatar}" alt="${book.added_by_name}" class="book-picker-avatar">
+            <span class="book-picker-text">
+              <span class="book-eyebrow">Picked by</span>
+              <span class="book-picker-name">${book.added_by_name}</span>
+            </span>
+          </a>
+        </div>
       </div>
-    </div>
+    </section>
 
-    <div class="book-ratings">
-      <div class="ratings-header">
-        <h2>Ratings</h2>
-        ${hasRated
-          ? (avg !== null
-              ? `<span class="ratings-avg">${avg.toFixed(1)} avg · ${rated.length} of ${ratings.length}</span>`
-              : '')
-          : `<span class="ratings-avg">Rate to see others</span>`}
+    <section class="book-paper">
+      <div class="verdicts-header">
+        <div class="book-eyebrow">— Verdicts —</div>
+        ${hasRated && avg !== null
+          ? `<div class="verdicts-avg"><b>${avg.toFixed(1)}</b> avg · ${rated.length} of ${ratings.length}</div>`
+          : `<div class="verdicts-avg-empty">Rate to see others</div>`}
       </div>
 
-      <form action="/books/${book.id}/rating" method="post" class="my-rating">
-        <div class="my-rating-label">Your rating</div>
-        <div class="star-buttons">
+      <form action="/books/${book.id}/rating" method="post" class="your-verdict">
+        <div class="your-verdict-label">Your<br>verdict</div>
+        <div class="your-verdict-stars">
           ${[1, 2, 3, 4, 5].map(n => `
-            <button type="submit" name="rating" value="${n}" class="star-btn ${n <= myRating ? 'on' : 'off'}" aria-label="Rate ${n} star${n === 1 ? '' : 's'}">★</button>
+            <button type="submit" name="rating" value="${n}" class="your-verdict-star ${n <= myRating ? 'on' : 'off'}" aria-label="Rate ${n} star${n === 1 ? '' : 's'}">★</button>
           `).join('')}
-          ${hasRated ? `<button type="submit" name="rating" value="0" class="star-clear" aria-label="Clear rating">clear</button>` : ''}
+        </div>
+        <div class="your-verdict-hint">
+          ${hasRated
+            ? `tap a star to change · <button type="submit" name="rating" value="0" class="your-verdict-clear" aria-label="Clear rating">clear</button>`
+            : `tap a star to rate`}
         </div>
       </form>
 
       ${hasRated ? `
-      <ul class="ratings-list">
-        ${ratings.filter(r => r.user_id !== user.id).map(r => `
-          <li class="rating-row">
-            <a href="/profile/${r.username}" class="rating-who">
-              <img src="${r.avatar_url}" alt="${r.display_name}" class="rating-avatar">
-              <span>${r.display_name}</span>
-            </a>
-            <span class="rating-stars">
-              ${r.rating !== null ? stars(r.rating) : '<span class="rating-empty">not rated</span>'}
-            </span>
-          </li>
-        `).join('')}
-      </ul>
-      ` : `<p class="ratings-locked">Pick your rating to reveal what everyone else thought.</p>`}
-    </div>
+        <div class="verdict-stamps">
+          ${others.map(r => r.rating !== null ? `
+            <div class="verdict-stamp">
+              <img src="${r.avatar_url}" alt="${r.display_name}" class="verdict-stamp-avatar">
+              <div>
+                <div class="verdict-stamp-name">${r.display_name}</div>
+                <div class="verdict-stamp-stars">${stars(r.rating)}</div>
+              </div>
+            </div>
+          ` : `
+            <div class="verdict-stamp pending">
+              <img src="${r.avatar_url}" alt="${r.display_name}" class="verdict-stamp-avatar">
+              <div>
+                <div class="verdict-stamp-name">${r.display_name}</div>
+                <div class="verdict-stamp-pending-label">— awaiting —</div>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      ` : `<p class="verdicts-locked">Pick your rating to reveal what everyone else thought.</p>`}
+    </section>
   </div>
 </body>
 </html>`);

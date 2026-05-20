@@ -142,6 +142,16 @@ export async function getBookById(db: D1Database, id: number): Promise<BookWithU
   return result || null;
 }
 
+// Get the catalog order number for a book (1 = oldest, N = newest).
+// Matches the `books.length - i` numbering used by the books list, since
+// getBooks orders by id DESC.
+export async function getBookOrderNumber(db: D1Database, bookId: number): Promise<number> {
+  const row = await db.prepare(`
+    SELECT COUNT(*) AS n FROM books WHERE id <= ?
+  `).bind(bookId).first<{ n: number }>();
+  return row?.n ?? 0;
+}
+
 // Get books by user
 export async function getBooksByUser(db: D1Database, username: string): Promise<Book[]> {
   const result = await db.prepare(`
