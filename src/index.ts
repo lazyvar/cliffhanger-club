@@ -151,11 +151,16 @@ app.get('/books', requireAuth(), async (c) => {
       ${books.map((book, i) => {
         const orderNum = books.length - i;
         return `
-        <div class="book-row">
-          <a href="/books/${book.id}" class="book-row-main">
-            <div class="book-row-number" aria-label="Book number ${orderNum}">
-              <span class="book-row-number-prefix">№</span>
-              <span class="book-row-number-value">${String(orderNum).padStart(2, '0')}</span>
+        <article class="book-row">
+          <div class="book-row-stamp" aria-hidden="true">
+            <span class="book-row-stamp-no">N<sup>o</sup></span>
+            <span class="book-row-stamp-num">${String(orderNum).padStart(2, '0')}</span>
+          </div>
+          <a href="/books/${book.id}" class="book-row-main" aria-label="${book.title} by ${book.author}">
+            <div class="book-row-cover">
+              ${book.cover_url
+                ? `<img src="${book.cover_url}" alt="" class="book-row-cover-img" loading="lazy">`
+                : `<div class="book-row-cover-placeholder">${book.title.charAt(0)}</div>`}
             </div>
             <div class="book-row-info">
               <div class="book-title">${book.title}</div>
@@ -169,7 +174,7 @@ app.get('/books', requireAuth(), async (c) => {
               <span class="book-row-picker-name">${book.added_by_name}</span>
             </div>
           </a>
-        </div>
+        </article>
       `;
       }).join('')}
     </div>

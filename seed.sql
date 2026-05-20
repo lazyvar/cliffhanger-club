@@ -18,17 +18,17 @@ INSERT INTO questions (question_text, question_type, options) VALUES
   ('Which book sparked the best discussion?', 'text', NULL);
 
 -- Books (added_by: erik=1, mack=2, haydn=3, will=4)
--- Cover URLs sourced from OpenLibrary (https://covers.openlibrary.org/b/id/<id>-L.jpg)
+-- Cover images live under public/images/covers/ and are served as static assets.
 INSERT INTO books (title, author, cover_url, added_by, status) VALUES
-  ('We Were Eight Years in Power', 'Ta-Nehisi Coates', 'https://covers.openlibrary.org/b/id/12300344-L.jpg', 3, 'completed'),
-  ('Lamb', 'Christopher Moore', 'https://covers.openlibrary.org/b/id/237949-L.jpg', 1, 'completed'),
-  ('The Fisherman', 'John Langan', 'https://covers.openlibrary.org/b/id/7444961-L.jpg', 4, 'completed'),
-  ('Solaris', 'Stanisław Lem', 'https://covers.openlibrary.org/b/id/12313764-L.jpg', 2, 'completed'),
-  ('Notes from Underground', 'Fyodor Dostoevsky', 'https://covers.openlibrary.org/b/id/6908257-L.jpg', 3, 'completed'),
-  ('Kitchen Confidential', 'Anthony Bourdain', 'https://covers.openlibrary.org/b/id/843879-L.jpg', 1, 'completed'),
-  ('The Brief and Frightening Reign of Phil', 'George Saunders', 'https://covers.openlibrary.org/b/id/8335334-L.jpg', 4, 'completed'),
-  ('If on a Winter''s Night a Traveler', 'Italo Calvino', 'https://covers.openlibrary.org/b/id/12007967-L.jpg', 2, 'completed'),
-  ('Wuthering Heights', 'Emily Brontë', 'https://covers.openlibrary.org/b/id/12818862-L.jpg', 3, 'completed'),
-  ('There Is No Antimemetics Division', 'qntm', 'https://covers.openlibrary.org/b/id/11457905-L.jpg', 1, 'completed'),
-  ('The Lathe of Heaven', 'Ursula K. Le Guin', 'https://covers.openlibrary.org/b/id/26458-L.jpg', 4, 'upcoming'),
-  ('Martyr!', 'Kaveh Akbar', 'https://covers.openlibrary.org/b/id/14562207-L.jpg', 2, 'upcoming');
+  ('We Were Eight Years in Power', 'Ta-Nehisi Coates', '/images/covers/we-were-eight-years-in-power.jpg', 3, 'completed'),
+  ('Lamb', 'Christopher Moore', '/images/covers/lamb.jpg', 1, 'completed'),
+  ('The Fisherman', 'John Langan', '/images/covers/the-fisherman.jpg', 4, 'completed'),
+  ('Solaris', 'Stanisław Lem', '/images/covers/solaris.jpg', 2, 'completed'),
+  ('Notes from Underground', 'Fyodor Dostoevsky', '/images/covers/notes-from-underground.jpg', 3, 'completed'),
+  ('Kitchen Confidential', 'Anthony Bourdain', '/images/covers/kitchen-confidential.jpg', 1, 'completed'),
+  ('The Brief and Frightening Reign of Phil', 'George Saunders', '/images/covers/the-brief-and-frightening-reign-of-phil.jpg', 4, 'completed'),
+  ('If on a Winter''s Night a Traveler', 'Italo Calvino', '/images/covers/if-on-a-winters-night-a-traveler.jpg', 2, 'completed'),
+  ('Wuthering Heights', 'Emily Brontë', '/images/covers/wuthering-heights.jpg', 3, 'completed'),
+  ('There Is No Antimemetics Division', 'qntm', '/images/covers/there-is-no-antimemetics-division.jpg', 1, 'completed'),
+  ('The Lathe of Heaven', 'Ursula K. Le Guin', '/images/covers/the-lathe-of-heaven.jpg', 4, 'upcoming'),
+  ('Martyr!', 'Kaveh Akbar', '/images/covers/martyr.jpg', 2, 'upcoming');

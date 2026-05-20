@@ -765,76 +765,132 @@ textarea {
   gap: 0.9rem;
 }
 
-/* --- Books list row (editorial card) --- */
+/* --- Books list: library checkout card --- */
 .book-row {
   display: flex;
   align-items: stretch;
-  background: var(--bg-card);
-  border-radius: var(--radius);
+  background: #fefcf6;
+  border-radius: 6px;
   border: 1px solid var(--border);
   position: relative;
   overflow: hidden;
-  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+  transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
+  box-shadow: 0 1px 0 rgba(91, 70, 54, 0.04), 0 2px 6px -2px rgba(91, 70, 54, 0.08);
 }
 
+/* Hole-punch decoration on the left edge — like a real library card */
 .book-row::before {
   content: '';
   position: absolute;
-  left: 0;
+  left: 14px;
   top: 0;
   bottom: 0;
-  width: 3px;
-  background: var(--accent);
-  opacity: 0;
-  transition: opacity 0.18s ease;
+  width: 1px;
+  background:
+    repeating-linear-gradient(
+      180deg,
+      var(--border) 0,
+      var(--border) 6px,
+      transparent 6px,
+      transparent 12px
+    );
+  opacity: 0.7;
 }
 
 .book-row:hover {
   border-color: var(--primary);
-  transform: translateY(-2px);
-  box-shadow: var(--shadow);
+  transform: translateY(-3px);
+  box-shadow: 0 1px 0 rgba(91, 70, 54, 0.06), 0 12px 28px -10px rgba(91, 70, 54, 0.28);
 }
 
-.book-row:hover::before {
-  opacity: 1;
+/* Stamped serial number — like an ink rubber stamp on the card */
+.book-row-stamp {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 0 0.6rem 0 1.6rem;
+  font-family: Georgia, 'Times New Roman', serif;
+  color: var(--primary);
+  line-height: 1;
+  letter-spacing: -0.01em;
+  transform: rotate(-3deg);
+  transform-origin: center;
+}
+
+.book-row-stamp-no {
+  font-size: 0.72rem;
+  font-style: italic;
+  letter-spacing: 0.04em;
+  color: var(--accent);
+  margin-bottom: 0.1rem;
+}
+
+.book-row-stamp-no sup {
+  font-size: 0.65em;
+  vertical-align: super;
+  margin-left: -1px;
+}
+
+.book-row-stamp-num {
+  font-size: 2.4rem;
+  font-weight: 700;
+  font-style: italic;
+  font-variant-numeric: lining-nums;
+  letter-spacing: -0.04em;
 }
 
 .book-row-main {
   display: flex;
   align-items: center;
-  gap: 1.25rem;
-  padding: 1.25rem 1.25rem 1.25rem 1.4rem;
+  gap: 1.1rem;
+  padding: 1rem 1.1rem 1rem 0.6rem;
   text-decoration: none;
   color: inherit;
   flex-grow: 1;
   min-width: 0;
 }
 
-.book-row-number {
-  font-family: Georgia, 'Times New Roman', serif;
-  font-style: italic;
-  display: flex;
-  align-items: baseline;
-  gap: 0.1rem;
-  color: var(--primary);
+.book-row-cover {
   flex-shrink: 0;
-  min-width: 74px;
-  line-height: 1;
+  width: 56px;
+  height: 84px;
+  border-radius: 2px;
+  overflow: hidden;
+  background: var(--bg-card-hover);
+  box-shadow:
+    0 1px 0 rgba(0,0,0,0.06),
+    0 4px 6px -2px rgba(91, 70, 54, 0.18),
+    0 8px 16px -8px rgba(91, 70, 54, 0.22),
+    inset 1px 0 0 rgba(0,0,0,0.06);
+  transform: rotate(-1.5deg);
+  transition: transform 0.22s ease;
 }
 
-.book-row-number-prefix {
-  font-size: 1.05rem;
-  color: var(--accent);
-  font-weight: 400;
-  align-self: flex-start;
-  margin-top: 0.1rem;
+.book-row:hover .book-row-cover {
+  transform: rotate(-2.5deg) translateY(-1px);
 }
 
-.book-row-number-value {
-  font-size: 2.6rem;
-  font-weight: 400;
-  letter-spacing: -0.02em;
-  font-variant-numeric: oldstyle-nums;
+.book-row-cover-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.book-row-cover-placeholder {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: Georgia, serif;
+  font-style: italic;
+  font-size: 1.75rem;
+  color: var(--primary);
+  background:
+    linear-gradient(135deg, #e8dcc2 0%, #d4c4a0 100%);
 }
 
 .book-row-info {
@@ -859,8 +915,8 @@ textarea {
 .book-row-picker {
   display: flex;
   align-items: center;
-  gap: 0.85rem;
-  padding: 1rem 1.4rem 1rem 1rem;
+  gap: 0.7rem;
+  padding: 0.9rem 1.2rem 0.9rem 1rem;
   text-decoration: none;
   color: inherit;
   flex-shrink: 0;
@@ -871,43 +927,53 @@ textarea {
   content: '';
   position: absolute;
   left: 0;
-  top: 20%;
-  bottom: 20%;
+  top: 18%;
+  bottom: 18%;
   border-left: 1px dashed var(--border);
 }
 
 .book-row-picker-avatar {
-  width: 56px;
-  height: 56px;
+  width: 62px;
+  height: 62px;
   border-radius: 50%;
   object-fit: cover;
-  box-shadow: 0 0 0 2px var(--bg-card), 0 0 0 3px var(--border);
-  transition: transform 0.18s ease, box-shadow 0.18s ease;
+  box-shadow:
+    0 0 0 2px #fefcf6,
+    0 0 0 3px var(--border),
+    0 2px 4px rgba(91, 70, 54, 0.15);
+  transition: transform 0.22s ease, box-shadow 0.22s ease;
 }
 
 .book-row-picker:hover .book-row-picker-avatar {
-  transform: scale(1.05);
-  box-shadow: 0 0 0 2px var(--bg-card), 0 0 0 3px var(--accent);
+  transform: scale(1.06) rotate(2deg);
+  box-shadow:
+    0 0 0 2px #fefcf6,
+    0 0 0 3px var(--accent),
+    0 4px 8px rgba(91, 70, 54, 0.2);
 }
 
 .book-row-picker-meta {
   display: flex;
   flex-direction: column;
-  line-height: 1.2;
+  line-height: 1.15;
+  max-width: 90px;
 }
 
 .book-row-picker-label {
-  font-size: 0.68rem;
+  font-size: 0.64rem;
   text-transform: uppercase;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.14em;
   color: var(--text-muted);
-  margin-bottom: 0.1rem;
+  margin-bottom: 0.15rem;
 }
 
 .book-row-picker-name {
-  font-size: 0.98rem;
-  font-weight: 600;
-  color: var(--text);
+  font-family: Georgia, 'Times New Roman', serif;
+  font-style: italic;
+  font-size: 1.05rem;
+  font-weight: 400;
+  color: var(--primary);
+  letter-spacing: -0.01em;
 }
 
 /* Profile page reuses these standalone (no row wrapper, no picker) */
@@ -1476,58 +1542,75 @@ a.book-detail-picker:hover {
   }
 
   /* Books list on phones */
+  .book-row-stamp {
+    padding: 0 0.4rem 0 1rem;
+  }
+
+  .book-row-stamp-num {
+    font-size: 1.85rem;
+  }
+
+  .book-row-stamp-no {
+    font-size: 0.62rem;
+  }
+
   .book-row-main {
-    gap: 0.85rem;
-    padding: 1rem 0.85rem 1rem 1rem;
+    gap: 0.7rem;
+    padding: 0.85rem 0.6rem 0.85rem 0.4rem;
   }
 
-  .book-row-number {
-    min-width: 52px;
+  .book-row-cover {
+    width: 42px;
+    height: 63px;
   }
 
-  .book-row-number-value {
-    font-size: 2rem;
-  }
-
-  .book-row-number-prefix {
-    font-size: 0.85rem;
+  .book-row-cover-placeholder {
+    font-size: 1.3rem;
   }
 
   .book-title {
-    font-size: 1rem;
+    font-size: 0.98rem;
   }
 
   .book-author {
-    font-size: 0.82rem;
+    font-size: 0.8rem;
   }
 
   .book-row-picker {
     gap: 0.55rem;
-    padding: 0.85rem 1rem 0.85rem 0.6rem;
+    padding: 0.75rem 0.9rem 0.75rem 0.7rem;
   }
 
   .book-row-picker-avatar {
-    width: 48px;
-    height: 48px;
+    width: 50px;
+    height: 50px;
   }
 
   .book-row-picker-label {
-    font-size: 0.6rem;
-    letter-spacing: 0.08em;
+    font-size: 0.56rem;
+    letter-spacing: 0.1em;
   }
 
   .book-row-picker-name {
-    font-size: 0.85rem;
+    font-size: 0.92rem;
   }
 }
 
-/* Very narrow phones: hide the picker text, keep avatar prominent */
-@media (max-width: 360px) {
+/* Very narrow phones: collapse picker meta, keep face */
+@media (max-width: 380px) {
   .book-row-picker-meta {
     display: none;
   }
 
   .book-row-picker {
     padding-right: 0.85rem;
+  }
+
+  .book-row::before {
+    left: 9px;
+  }
+
+  .book-row-stamp {
+    padding-left: 0.85rem;
   }
 }`;
