@@ -47,25 +47,25 @@ export function dashboardPage({ user, isAdmin, wrappedUnlocked }: DashboardProps
         <span class="feature-badge">Browse</span>
       </a>
 
-      <a href="/wrapped/questions" class="feature-card">
-        <div class="feature-icon">✍️</div>
-        <div class="feature-title">Year in Review</div>
-        <div class="feature-desc">Answer questions about your favorite reads and memorable moments this year.</div>
-        <span class="feature-badge">Answer Questions</span>
+      <a href="/wrapped/ballot" class="feature-card">
+        <div class="feature-icon">📋</div>
+        <div class="feature-title">Wrapped Ballot</div>
+        <div class="feature-desc">Vote on this year's superlatives and rate every book we read.</div>
+        <span class="feature-badge">Fill out</span>
       </a>
 
       <a href="/wrapped" class="feature-card">
-        <div class="feature-icon">🎁</div>
+        <div class="feature-icon">🎬</div>
         <div class="feature-title">2024 Wrapped</div>
-        <div class="feature-desc">See everyone's answers and celebrate our year of reading together.</div>
-        <span class="feature-badge ${wrappedUnlocked ? '' : 'locked'}">${wrappedUnlocked ? 'View Now' : 'Coming Soon'}</span>
+        <div class="feature-desc">${wrappedUnlocked ? 'The reveal is live — open on a laptop for the full effect.' : 'The group reveal will be unlocked when the club is ready.'}</div>
+        <span class="feature-badge ${wrappedUnlocked ? '' : 'locked'}">${wrappedUnlocked ? 'Watch' : 'Coming Soon'}</span>
       </a>
 
       ${isAdmin ? `
-      <a href="/admin" class="feature-card">
+      <a href="/admin/wrapped" class="feature-card">
         <div class="feature-icon">⚙️</div>
-        <div class="feature-title">Admin Panel</div>
-        <div class="feature-desc">Manage the book club, toggle wrapped visibility, and view member progress.</div>
+        <div class="feature-title">Wrapped Admin</div>
+        <div class="feature-desc">Manage the year, open the ballot, and unlock the reveal.</div>
         <span class="feature-badge">Manage</span>
       </a>
       ` : ''}
