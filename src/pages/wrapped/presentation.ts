@@ -206,6 +206,22 @@ function shortTextSlide(question: BallotQuestion, answers: AnswerWithVoter[], me
   `;
 }
 
+function leaderboardSlide(leaderboard: BookLeaderboardEntry[]): string {
+  return `
+    <div class="slide-qmeta">— Year in Ratings —</div>
+    <h2 class="slide-qtitle">The Leaderboard</h2>
+    <div class="slide-lb">
+      ${leaderboard.map((entry, i) => `
+        <div class="slide-lb-row ${i === 0 ? 'top' : ''}" style="opacity: ${1 - i * 0.05};">
+          <div class="rank">${i + 1}</div>
+          <div class="name">${escapeHtml(entry.title)}</div>
+          <div class="score">${entry.avg_rating > 0 ? entry.avg_rating.toFixed(2) : '—'}</div>
+        </div>
+      `).join('')}
+    </div>
+  `;
+}
+
 function renderSlides(d: PresentationData): string[] {
   const slides: string[] = [];
 
@@ -244,7 +260,12 @@ function renderSlides(d: PresentationData): string[] {
     slides.push(shortTextSlide(q, d.answers, d.members));
   }
 
-  // (Tasks 18-19 will add leaderboard and finale slides here.)
+  // Leaderboard (only if anyone rated anything)
+  if (d.leaderboard.some(e => e.num_ratings > 0)) {
+    slides.push(leaderboardSlide(d.leaderboard));
+  }
+
+  // (Task 19 will add finale slide here.)
 
   // Outro
   slides.push(`
