@@ -28,6 +28,15 @@ export function presentationPage(d: PresentationData): string {
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
+  <div class="wrapped-mobile-notice" id="mobile-notice">
+    <h2>This is the group reveal</h2>
+    <p>It's designed for desktop — open this URL on a laptop and project for the whole club.</p>
+    <p><a href="?force=1">View on this device anyway →</a></p>
+  </div>
+  <style>
+    @media (min-width: 721px) { #mobile-notice { display: none; } }
+    @media (max-width: 720px) { .wrapped-stage { display: none; } }
+  </style>
   <div class="wrapped-stage" id="stage">
     ${slides.map((html, i) => {
       const extra = html.includes('slide-finale-inner') ? ' slide-finale' : '';
@@ -52,6 +61,12 @@ export function presentationPage(d: PresentationData): string {
         else if (e.key === 'ArrowLeft' || e.key === 'Backspace') { e.preventDefault(); prev(); }
         else if (e.key === 'Escape') { window.location.href = '/'; }
       });
+      if (new URLSearchParams(window.location.search).get('force') === '1') {
+        var n = document.getElementById('mobile-notice');
+        if (n) n.style.display = 'none';
+        var stage = document.querySelector('.wrapped-stage');
+        if (stage) stage.style.display = 'block';
+      }
     })();
   </script>
 </body>
