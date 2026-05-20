@@ -13,26 +13,31 @@ import {
 } from './auth';
 import {
   getAllMembers,
-  getQuestions,
-  getUserAnswers,
-  saveAnswer,
-  getAllAnswers,
-  isWrappedVisible,
-  toggleWrappedVisibility,
-  getCompletionStatus,
   getBooks,
   getBookById,
+  getBookOrderNumber,
   getBooksByUser,
   getUserByUsername,
   getRatingsForBook,
   setBookRating,
   clearBookRating,
 } from './db';
+import {
+  isRevealUnlocked,
+  getWrappedYear, isBallotOpen,
+  getBallotQuestions, getEligibleBooks, getAllBallotMembers,
+  getUserBallotAnswers, getUserRatingsForYear, hasSubmitted,
+  getAllSubmissionStatus, upsertBallotAnswer, setUserBookRating, recordSubmission,
+  setWrappedYear, setBallotOpen, setRevealUnlocked,
+  getWrappedStats, getAllAnswersForYear, getRatingsLeaderboard,
+} from './db-wrapped';
 import { loginPage } from './pages/login';
 import { dashboardPage } from './pages/dashboard';
-import { questionsPage } from './pages/questions';
-import { wrappedPage, wrappedLockedPage } from './pages/wrapped';
 import { adminPage } from './pages/admin';
+import { ballotPage } from './pages/wrapped/ballot';
+import { ballotClosedPage, ballotSubmittedPage, ballotEmptyPoolPage } from './pages/wrapped/ballot-misc';
+import { wrappedAdminPage } from './pages/wrapped/admin';
+import { presentationPage, presentationLockedPage } from './pages/wrapped/presentation';
 import { styles } from './styles';
 import { getCookie } from 'hono/cookie';
 
@@ -58,9 +63,9 @@ app.get('/', async (c) => {
   }
 
   const isAdmin = user.username === 'mack';
-  const wrappedVisible = await isWrappedVisible(c.env.DB);
+  const wrappedUnlocked = await isRevealUnlocked(c.env.DB);
 
-  return c.html(dashboardPage({ user, isAdmin, wrappedVisible }));
+  return c.html(dashboardPage({ user, isAdmin, wrappedUnlocked }));
 });
 
 // Login page - shows member photos
@@ -194,6 +199,7 @@ app.get('/books/:id', requireAuth(), async (c) => {
     return c.redirect('/books');
   }
 
+  const orderNumber = await getBookOrderNumber(c.env.DB, bookId);
   const ratings = await getRatingsForBook(c.env.DB, bookId);
   const myRating = ratings.find(r => r.user_id === user.id)?.rating ?? 0;
   const hasRated = myRating > 0;
@@ -204,6 +210,9 @@ app.get('/books/:id', requireAuth(), async (c) => {
 
   const stars = (filled: number) =>
     [1, 2, 3, 4, 5].map(n => `<span class="star ${n <= filled ? 'on' : 'off'}">★</span>`).join('');
+
+  const orderLabel = `No ${String(orderNumber).padStart(2, '0')}`;
+  const others = ratings.filter(r => r.user_id !== user.id);
 
   return c.html(`<!DOCTYPE html>
 <html lang="en">
@@ -234,59 +243,73 @@ app.get('/books/:id', requireAuth(), async (c) => {
   <div class="container">
     <a href="/books" class="back-link">← Back to Books</a>
 
-    <div class="book-detail">
-      <div class="book-detail-cover">
-        ${book.cover_url
-          ? `<img src="${book.cover_url}" alt="Cover of ${book.title}" class="book-detail-cover-img" loading="lazy">`
-          : `<div class="book-detail-cover-placeholder" aria-hidden="true">${book.title.charAt(0)}</div>`}
-      </div>
-      <div class="book-detail-meta">
-        <h1 class="book-detail-title">${book.title}</h1>
-        <p class="book-detail-author">by ${book.author}</p>
+    <section class="book-paper">
+      <div class="book-hero">
+        <div class="book-hero-cover">
+          ${book.cover_url
+            ? `<img src="${book.cover_url}" alt="Cover of ${book.title}" class="book-hero-cover-img" loading="lazy">`
+            : `<div class="book-hero-cover-placeholder" aria-hidden="true">${book.title.charAt(0)}</div>`}
+        </div>
+        <div class="book-hero-meta">
+          <div class="book-eyebrow book-hero-eyebrow">Cliffhanger Club · ${orderLabel}</div>
+          <h1 class="book-hero-title">${book.title}</h1>
+          <p class="book-hero-author">by ${book.author}</p>
 
-        <a href="/profile/${book.added_by_name.toLowerCase()}" class="book-detail-picker">
-          <img src="${book.added_by_avatar}" alt="${book.added_by_name}" class="book-detail-avatar">
-          <span>Picked by ${book.added_by_name}</span>
-        </a>
+          <a href="/profile/${book.added_by_name.toLowerCase()}" class="book-picker">
+            <img src="${book.added_by_avatar}" alt="${book.added_by_name}" class="book-picker-avatar">
+            <span class="book-picker-text">
+              <span class="book-eyebrow">Picked by</span>
+              <span class="book-picker-name">${book.added_by_name}</span>
+            </span>
+          </a>
+        </div>
       </div>
-    </div>
+    </section>
 
-    <div class="book-ratings">
-      <div class="ratings-header">
-        <h2>Ratings</h2>
-        ${hasRated
-          ? (avg !== null
-              ? `<span class="ratings-avg">${avg.toFixed(1)} avg · ${rated.length} of ${ratings.length}</span>`
-              : '')
-          : `<span class="ratings-avg">Rate to see others</span>`}
+    <section class="book-paper">
+      <div class="verdicts-header">
+        <div class="book-eyebrow">— Verdicts —</div>
+        ${hasRated && avg !== null
+          ? `<div class="verdicts-avg"><b>${avg.toFixed(1)}</b> avg · ${rated.length} of ${ratings.length}</div>`
+          : `<div class="verdicts-avg-empty">Rate to see others</div>`}
       </div>
 
-      <form action="/books/${book.id}/rating" method="post" class="my-rating">
-        <div class="my-rating-label">Your rating</div>
-        <div class="star-buttons">
+      <form action="/books/${book.id}/rating" method="post" class="your-verdict">
+        <div class="your-verdict-label">Your<br>verdict</div>
+        <div class="your-verdict-stars">
           ${[1, 2, 3, 4, 5].map(n => `
-            <button type="submit" name="rating" value="${n}" class="star-btn ${n <= myRating ? 'on' : 'off'}" aria-label="Rate ${n} star${n === 1 ? '' : 's'}">★</button>
+            <button type="submit" name="rating" value="${n}" class="your-verdict-star ${n <= myRating ? 'on' : 'off'}" aria-label="Rate ${n} star${n === 1 ? '' : 's'}">★</button>
           `).join('')}
-          ${hasRated ? `<button type="submit" name="rating" value="0" class="star-clear" aria-label="Clear rating">clear</button>` : ''}
+        </div>
+        <div class="your-verdict-hint">
+          ${hasRated
+            ? `tap a star to change · <button type="submit" name="rating" value="0" class="your-verdict-clear" aria-label="Clear rating">clear</button>`
+            : `tap a star to rate`}
         </div>
       </form>
 
       ${hasRated ? `
-      <ul class="ratings-list">
-        ${ratings.filter(r => r.user_id !== user.id).map(r => `
-          <li class="rating-row">
-            <a href="/profile/${r.username}" class="rating-who">
-              <img src="${r.avatar_url}" alt="${r.display_name}" class="rating-avatar">
-              <span>${r.display_name}</span>
-            </a>
-            <span class="rating-stars">
-              ${r.rating !== null ? stars(r.rating) : '<span class="rating-empty">not rated</span>'}
-            </span>
-          </li>
-        `).join('')}
-      </ul>
-      ` : `<p class="ratings-locked">Pick your rating to reveal what everyone else thought.</p>`}
-    </div>
+        <div class="verdict-stamps">
+          ${others.map(r => r.rating !== null ? `
+            <div class="verdict-stamp">
+              <img src="${r.avatar_url}" alt="${r.display_name}" class="verdict-stamp-avatar">
+              <div>
+                <div class="verdict-stamp-name">${r.display_name}</div>
+                <div class="verdict-stamp-stars">${stars(r.rating)}</div>
+              </div>
+            </div>
+          ` : `
+            <div class="verdict-stamp pending">
+              <img src="${r.avatar_url}" alt="${r.display_name}" class="verdict-stamp-avatar">
+              <div>
+                <div class="verdict-stamp-name">${r.display_name}</div>
+                <div class="verdict-stamp-pending-label">— awaiting —</div>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      ` : `<p class="verdicts-locked">Pick your rating to reveal what everyone else thought.</p>`}
+    </section>
   </div>
 </body>
 </html>`);
@@ -376,66 +399,207 @@ app.get('/profile/:username', requireAuth(), async (c) => {
 </html>`);
 });
 
-// Wrapped questions page (requires auth)
-app.get('/wrapped/questions', requireAuth(), async (c) => {
-  const user = c.get('user')!;
-  const questions = await getQuestions(c.env.DB);
-  const answers = await getUserAnswers(c.env.DB, user.id);
-  const wrappedVisible = await isWrappedVisible(c.env.DB);
-  const isAdmin = user.username === 'mack';
-
-  return c.html(questionsPage(user, questions, answers, isAdmin, wrappedVisible));
-});
-
-// Save answers
-app.post('/wrapped/questions', requireAuth(), async (c) => {
-  const user = c.get('user')!;
-  const body = await c.req.parseBody();
-  const questions = await getQuestions(c.env.DB);
-
-  for (const question of questions) {
-    const answer = body[`q_${question.id}`];
-    if (answer && typeof answer === 'string' && answer.trim()) {
-      await saveAnswer(c.env.DB, user.id, question.id, answer.trim());
-    }
-  }
-
-  const answers = await getUserAnswers(c.env.DB, user.id);
-  const wrappedVisible = await isWrappedVisible(c.env.DB);
-  const isAdmin = user.username === 'mack';
-
-  return c.html(questionsPage(user, questions, answers, isAdmin, wrappedVisible, true));
-});
-
-// Wrapped page (requires auth)
-app.get('/wrapped', requireAuth(), async (c) => {
-  const user = c.get('user')!;
-  const isAdmin = user.username === 'mack';
-  const wrappedVisible = await isWrappedVisible(c.env.DB);
-
-  if (!wrappedVisible) {
-    return c.html(wrappedLockedPage(user, isAdmin));
-  }
-
-  const questions = await getQuestions(c.env.DB);
-  const answers = await getAllAnswers(c.env.DB);
-
-  return c.html(wrappedPage(user, questions, answers, isAdmin));
-});
-
 // Admin page (requires admin)
 app.get('/admin', requireAuth(), requireAdmin(), async (c) => {
   const user = c.get('user')!;
-  const wrappedVisible = await isWrappedVisible(c.env.DB);
-  const completionStatus = await getCompletionStatus(c.env.DB);
-
-  return c.html(adminPage(user, wrappedVisible, completionStatus));
+  return c.html(adminPage(user));
 });
 
-// Toggle wrapped visibility
-app.post('/admin/toggle-wrapped', requireAuth(), requireAdmin(), async (c) => {
-  await toggleWrappedVisibility(c.env.DB);
-  return c.redirect('/admin');
+// ----- Wrapped (placeholder; filled in by later tasks) -----
+
+app.get('/wrapped', requireAuth(), async (c) => {
+  const user = c.get('user')!;
+  const isAdmin = user.username === 'mack';
+  const unlocked = await isRevealUnlocked(c.env.DB);
+  if (!unlocked) return c.html(presentationLockedPage(user, isAdmin));
+
+  const year = await getWrappedYear(c.env.DB);
+  const [stats, questions, answers, members, leaderboard] = await Promise.all([
+    getWrappedStats(c.env.DB, year),
+    getBallotQuestions(c.env.DB, year),
+    getAllAnswersForYear(c.env.DB, year),
+    getAllBallotMembers(c.env.DB),
+    getRatingsLeaderboard(c.env.DB, year),
+  ]);
+
+  return c.html(presentationPage({
+    user, isAdmin, year, stats, questions, answers, members, leaderboard,
+  }));
+});
+app.get('/wrapped/ballot', requireAuth(), async (c) => {
+  const user = c.get('user')!;
+  const isAdmin = user.username === 'mack';
+  const year = await getWrappedYear(c.env.DB);
+  const open = await isBallotOpen(c.env.DB);
+
+  if (!open) return c.html(ballotClosedPage(user, isAdmin));
+
+  const submitted = await hasSubmitted(c.env.DB, year, user.id);
+  if (submitted) {
+    const status = await getAllSubmissionStatus(c.env.DB, year);
+    const allSubmitted = status.every(s => s.submitted);
+    return c.html(ballotSubmittedPage(user, isAdmin, allSubmitted));
+  }
+
+  const [questions, eligibleBooks, members, answers, ratings] = await Promise.all([
+    getBallotQuestions(c.env.DB, year),
+    getEligibleBooks(c.env.DB, year),
+    getAllBallotMembers(c.env.DB),
+    getUserBallotAnswers(c.env.DB, year, user.id),
+    getUserRatingsForYear(c.env.DB, year, user.id),
+  ]);
+
+  if (eligibleBooks.length === 0) return c.html(ballotEmptyPoolPage(user, isAdmin, year));
+
+  const totalSteps = questions.length + eligibleBooks.length;
+
+  // Resume at first unanswered question; if all answered, the ratings screen.
+  let resumeStep = questions.length + 1;
+  for (let i = 0; i < questions.length; i++) {
+    if (!answers.find(a => a.question_id === questions[i].id)) {
+      resumeStep = i + 1;
+      break;
+    }
+  }
+
+  const requestedStep = parseInt(c.req.query('step') ?? '', 10);
+  const stepFromQuery = Number.isFinite(requestedStep) && requestedStep >= 1 && requestedStep <= questions.length + 1
+    ? requestedStep
+    : null;
+
+  const currentStep = stepFromQuery ?? resumeStep;
+
+  return c.html(ballotPage({
+    user, isAdmin, year, questions, answers, ratings, eligibleBooks, members,
+    totalSteps, currentStep,
+  }));
+});
+app.post('/wrapped/ballot/answer', requireAuth(), async (c) => {
+  const user = c.get('user')!;
+  const year = await getWrappedYear(c.env.DB);
+  const open = await isBallotOpen(c.env.DB);
+  if (!open) return c.redirect('/wrapped/ballot');
+
+  if (await hasSubmitted(c.env.DB, year, user.id)) {
+    return c.redirect('/wrapped/ballot');
+  }
+
+  const body = await c.req.parseBody();
+  const questionId = parseInt(String(body.question_id ?? ''), 10);
+  if (!Number.isFinite(questionId)) return c.text('Bad request', 400);
+
+  const questions = await getBallotQuestions(c.env.DB, year);
+  const q = questions.find(q => q.id === questionId);
+  if (!q) return c.text('Unknown question', 400);
+
+  const eligibleBooks = await getEligibleBooks(c.env.DB, year);
+  const eligibleIds = new Set(eligibleBooks.map(b => b.id));
+
+  if (q.question_type === 'book_pick') {
+    const bookId = parseInt(String(body.book_id ?? ''), 10);
+    if (!Number.isFinite(bookId) || !eligibleIds.has(bookId)) return c.text('Invalid book', 400);
+    await upsertBallotAnswer(c.env.DB, q.id, user.id, { book_id: bookId });
+  } else if (q.question_type === 'member_pick') {
+    const targetUserId = parseInt(String(body.target_user_id ?? ''), 10);
+    if (!Number.isFinite(targetUserId)) return c.text('Invalid member', 400);
+    if (targetUserId === user.id) return c.text('Cannot pick yourself', 400);
+    await upsertBallotAnswer(c.env.DB, q.id, user.id, { target_user_id: targetUserId });
+  } else {
+    const text = String(body.text_value ?? '').trim().slice(0, 280);
+    if (!text) return c.text('Text required', 400);
+    await upsertBallotAnswer(c.env.DB, q.id, user.id, { text_value: text });
+  }
+
+  const nextStep = q.position + 1;
+  return c.redirect(`/wrapped/ballot?step=${nextStep}`);
+});
+app.post('/wrapped/ballot/rating', requireAuth(), async (c) => {
+  const user = c.get('user')!;
+  const year = await getWrappedYear(c.env.DB);
+  const open = await isBallotOpen(c.env.DB);
+  if (!open) return c.redirect('/wrapped/ballot');
+
+  if (await hasSubmitted(c.env.DB, year, user.id)) {
+    return c.redirect('/wrapped/ballot');
+  }
+
+  const body = await c.req.parseBody();
+  const bookId = parseInt(String(body.book_id ?? ''), 10);
+  const rating = parseInt(String(body.rating ?? ''), 10);
+  if (!Number.isFinite(bookId) || !Number.isFinite(rating) || rating < 1 || rating > 5) {
+    return c.text('Bad request', 400);
+  }
+
+  const eligibleBooks = await getEligibleBooks(c.env.DB, year);
+  if (!eligibleBooks.some(b => b.id === bookId)) return c.text('Invalid book', 400);
+
+  await setUserBookRating(c.env.DB, bookId, user.id, rating);
+
+  const questions = await getBallotQuestions(c.env.DB, year);
+  return c.redirect(`/wrapped/ballot?step=${questions.length + 1}`);
+});
+app.post('/wrapped/ballot/submit', requireAuth(), async (c) => {
+  const user = c.get('user')!;
+  const year = await getWrappedYear(c.env.DB);
+  const open = await isBallotOpen(c.env.DB);
+  if (!open) return c.redirect('/wrapped/ballot');
+
+  if (await hasSubmitted(c.env.DB, year, user.id)) {
+    return c.redirect('/wrapped/ballot');
+  }
+
+  const [questions, eligibleBooks, answers, ratings] = await Promise.all([
+    getBallotQuestions(c.env.DB, year),
+    getEligibleBooks(c.env.DB, year),
+    getUserBallotAnswers(c.env.DB, year, user.id),
+    getUserRatingsForYear(c.env.DB, year, user.id),
+  ]);
+
+  const answeredIds = new Set(answers.map(a => a.question_id));
+  const missingQuestion = questions.find(q => !answeredIds.has(q.id));
+  if (missingQuestion) {
+    return c.redirect(`/wrapped/ballot?step=${missingQuestion.position}`);
+  }
+
+  const ratedIds = new Set(ratings.map(r => r.book_id));
+  const missingRating = eligibleBooks.find(b => !ratedIds.has(b.id));
+  if (missingRating) {
+    return c.redirect(`/wrapped/ballot?step=${questions.length + 1}`);
+  }
+
+  await recordSubmission(c.env.DB, year, user.id);
+  return c.redirect('/wrapped/ballot');
+});
+app.get('/admin/wrapped', requireAuth(), requireAdmin(), async (c) => {
+  const user = c.get('user')!;
+  const [year, ballotOpen, revealUnlocked] = await Promise.all([
+    getWrappedYear(c.env.DB),
+    isBallotOpen(c.env.DB),
+    isRevealUnlocked(c.env.DB),
+  ]);
+  const status = await getAllSubmissionStatus(c.env.DB, year);
+  return c.html(wrappedAdminPage(user, year, ballotOpen, revealUnlocked, status));
+});
+
+app.post('/admin/wrapped/year', requireAuth(), requireAdmin(), async (c) => {
+  const body = await c.req.parseBody();
+  const year = parseInt(String(body.year ?? ''), 10);
+  if (Number.isFinite(year) && year >= 2020 && year <= 2100) {
+    await setWrappedYear(c.env.DB, year);
+  }
+  return c.redirect('/admin/wrapped');
+});
+
+app.post('/admin/wrapped/ballot-open', requireAuth(), requireAdmin(), async (c) => {
+  const body = await c.req.parseBody();
+  await setBallotOpen(c.env.DB, String(body.open ?? '') === 'true');
+  return c.redirect('/admin/wrapped');
+});
+
+app.post('/admin/wrapped/reveal', requireAuth(), requireAdmin(), async (c) => {
+  const body = await c.req.parseBody();
+  await setRevealUnlocked(c.env.DB, String(body.unlocked ?? '') === 'true');
+  return c.redirect('/admin/wrapped');
 });
 
 export default app;

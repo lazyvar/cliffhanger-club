@@ -7,26 +7,6 @@ CREATE TABLE users (
   avatar_url TEXT DEFAULT '/avatars/default.jpg'
 );
 
--- Questions table
-CREATE TABLE questions (
-  id INTEGER PRIMARY KEY,
-  question_text TEXT NOT NULL,
-  question_type TEXT DEFAULT 'text', -- text, multiple_choice, rating
-  options TEXT -- JSON array for multiple choice
-);
-
--- Answers table
-CREATE TABLE answers (
-  id INTEGER PRIMARY KEY,
-  user_id INTEGER NOT NULL,
-  question_id INTEGER NOT NULL,
-  answer TEXT NOT NULL,
-  created_at TEXT DEFAULT CURRENT_TIMESTAMP,
-  FOREIGN KEY (user_id) REFERENCES users(id),
-  FOREIGN KEY (question_id) REFERENCES questions(id),
-  UNIQUE(user_id, question_id)
-);
-
 -- Sessions table
 CREATE TABLE sessions (
   id TEXT PRIMARY KEY,
@@ -35,7 +15,7 @@ CREATE TABLE sessions (
   FOREIGN KEY (user_id) REFERENCES users(id)
 );
 
--- Settings table (for admin controls)
+-- Settings table (admin controls)
 CREATE TABLE settings (
   key TEXT PRIMARY KEY,
   value TEXT NOT NULL
@@ -49,12 +29,13 @@ CREATE TABLE books (
   cover_url TEXT,
   added_by INTEGER,
   read_date TEXT,
+  year_published INTEGER,
   status TEXT DEFAULT 'upcoming', -- upcoming, reading, completed
   created_at TEXT DEFAULT CURRENT_TIMESTAMP,
   FOREIGN KEY (added_by) REFERENCES users(id)
 );
 
--- Book ratings (one per user per book)
+-- Book ratings (one per user per book, 1-5)
 CREATE TABLE book_ratings (
   id INTEGER PRIMARY KEY,
   book_id INTEGER NOT NULL,
@@ -66,5 +47,46 @@ CREATE TABLE book_ratings (
   UNIQUE(book_id, user_id)
 );
 
--- Initialize settings
-INSERT INTO settings (key, value) VALUES ('wrapped_visible', 'false');
+-- Ballot questions, scoped by year
+CREATE TABLE ballot_questions (
+  id INTEGER PRIMARY KEY,
+  year INTEGER NOT NULL,
+  position INTEGER NOT NULL,
+  question_type TEXT NOT NULL CHECK (question_type IN ('book_pick','member_pick','short_text')),
+  emoji TEXT,
+  title TEXT NOT NULL,
+  hint TEXT,
+  UNIQUE(year, position)
+);
+
+-- Ballot answers — exactly one of (book_id, target_user_id, text_value) is set,
+-- depending on the referenced question's question_type.
+CREATE TABLE ballot_answers (
+  id INTEGER PRIMARY KEY,
+  question_id INTEGER NOT NULL,
+  user_id INTEGER NOT NULL,
+  book_id INTEGER,
+  target_user_id INTEGER,
+  text_value TEXT,
+  created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE(question_id, user_id),
+  CHECK ((book_id IS NOT NULL) + (target_user_id IS NOT NULL) + (text_value IS NOT NULL) = 1),
+  FOREIGN KEY (question_id) REFERENCES ballot_questions(id),
+  FOREIGN KEY (user_id) REFERENCES users(id),
+  FOREIGN KEY (book_id) REFERENCES books(id),
+  FOREIGN KEY (target_user_id) REFERENCES users(id)
+);
+
+-- Ballot submission marker (locks editing once submitted)
+CREATE TABLE ballot_submissions (
+  user_id INTEGER NOT NULL,
+  year INTEGER NOT NULL,
+  submitted_at TEXT DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (user_id, year),
+  FOREIGN KEY (user_id) REFERENCES users(id)
+);
+
+-- Initial settings
+INSERT INTO settings (key, value) VALUES ('wrapped_year', '2024');
+INSERT INTO settings (key, value) VALUES ('ballot_open', 'false');
+INSERT INTO settings (key, value) VALUES ('reveal_unlocked', 'false');
