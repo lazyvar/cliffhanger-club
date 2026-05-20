@@ -28,4 +28,6 @@ INSERT INTO books (title, author, added_by, status) VALUES
   ('The Brief and Frightening Reign of Phil', 'George Saunders', 4, 'completed'),
   ('If on a Winter''s Night a Traveler', 'Italo Calvino', 2, 'completed'),
   ('Wuthering Heights', 'Emily Brontë', 3, 'completed'),
-  ('There Is No Antimemetics Division', 'qntm', 1, 'completed');
+  ('There Is No Antimemetics Division', 'qntm', 1, 'completed'),
+  ('The Lathe of Heaven', 'Ursula K. Le Guin', 4, 'upcoming'),
+  ('Martyr!', 'Kaveh Akbar', 2, 'upcoming');

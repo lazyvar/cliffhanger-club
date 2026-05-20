@@ -162,6 +162,50 @@ export async function getUserByUsername(db: D1Database, username: string): Promi
   return result || null;
 }
 
+export interface MemberRating {
+  user_id: number;
+  username: string;
+  display_name: string;
+  avatar_url: string;
+  rating: number | null;
+}
+
+// Get one rating row per member for a given book (null rating if they haven't rated yet)
+export async function getRatingsForBook(db: D1Database, bookId: number): Promise<MemberRating[]> {
+  const result = await db.prepare(`
+    SELECT u.id as user_id, u.username, u.display_name, u.avatar_url, r.rating
+    FROM users u
+    LEFT JOIN book_ratings r ON r.user_id = u.id AND r.book_id = ?
+    ORDER BY u.display_name
+  `).bind(bookId).all<MemberRating>();
+  return result.results || [];
+}
+
+// Upsert a user's rating for a book
+export async function setBookRating(
+  db: D1Database,
+  bookId: number,
+  userId: number,
+  rating: number
+): Promise<void> {
+  await db.prepare(`
+    INSERT INTO book_ratings (book_id, user_id, rating)
+    VALUES (?, ?, ?)
+    ON CONFLICT(book_id, user_id)
+    DO UPDATE SET rating = excluded.rating, created_at = CURRENT_TIMESTAMP
+  `).bind(bookId, userId, rating).run();
+}
+
+// Remove a user's rating for a book
+export async function clearBookRating(
+  db: D1Database,
+  bookId: number,
+  userId: number
+): Promise<void> {
+  await db.prepare('DELETE FROM book_ratings WHERE book_id = ? AND user_id = ?')
+    .bind(bookId, userId).run();
+}
+
 // Get completion status for all users
 export async function getCompletionStatus(db: D1Database): Promise<{ username: string; display_name: string; avatar_url: string; answered: number; total: number }[]> {
   const result = await db.prepare(`

@@ -12,9 +12,22 @@ export function loginPage(members: Member[], error?: string, selectedUser?: stri
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Login - Cliffhanger Club</title>
+  <title>Cliffhanger Club</title>
+  <meta name="description" content="It's book club yo">
   <link rel="icon" type="image/png" href="/images/logo.png">
   <link rel="stylesheet" href="/styles.css">
+
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Cliffhanger Club">
+  <meta property="og:title" content="Cliffhanger Club">
+  <meta property="og:description" content="It's book club yo">
+  <meta property="og:image" content="https://cliffhanger.club/images/logo.png">
+  <meta property="og:url" content="https://cliffhanger.club/">
+
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Cliffhanger Club">
+  <meta name="twitter:description" content="It's book club yo">
+  <meta name="twitter:image" content="https://cliffhanger.club/images/logo.png">
 </head>
 <body>
   <div class="login-page">

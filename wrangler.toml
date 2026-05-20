@@ -2,8 +2,11 @@ name = "book-club-wrapped"
 main = "src/index.ts"
 compatibility_date = "2024-05-12"
 assets = { directory = "public" }
+routes = [
+  { pattern = "cliffhanger.club", custom_domain = true }
+]
 
 [[d1_databases]]
 binding = "DB"
 database_name = "book-club-db"
-database_id = "placeholder-id-update-after-creating-db"
+database_id = "4c843c60-979b-4d7f-b259-e4010d592bce"

@@ -12,10 +12,11 @@ export interface Env {
   DB: D1Database;
 }
 
-// Hash password with username as salt using SHA-256
+// Hash password with username as salt using SHA-256.
+// Password is lowercased so login is case-insensitive.
 export async function hashPassword(username: string, password: string): Promise<string> {
   const encoder = new TextEncoder();
-  const data = encoder.encode(`${username}:${password}`);
+  const data = encoder.encode(`${username}:${password.toLowerCase()}`);
   const hashBuffer = await crypto.subtle.digest('SHA-256', data);
   const hashArray = Array.from(new Uint8Array(hashBuffer));
   return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');

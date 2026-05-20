@@ -24,6 +24,9 @@ import {
   getBookById,
   getBooksByUser,
   getUserByUsername,
+  getRatingsForBook,
+  setBookRating,
+  clearBookRating,
 } from './db';
 import { loginPage } from './pages/login';
 import { dashboardPage } from './pages/dashboard';
@@ -175,6 +178,17 @@ app.get('/books/:id', requireAuth(), async (c) => {
     return c.redirect('/books');
   }
 
+  const ratings = await getRatingsForBook(c.env.DB, bookId);
+  const myRating = ratings.find(r => r.user_id === user.id)?.rating ?? 0;
+  const hasRated = myRating > 0;
+  const rated = ratings.filter(r => r.rating !== null);
+  const avg = hasRated && rated.length
+    ? (rated.reduce((s, r) => s + (r.rating as number), 0) / rated.length)
+    : null;
+
+  const stars = (filled: number) =>
+    [1, 2, 3, 4, 5].map(n => `<span class="star ${n <= filled ? 'on' : 'off'}">★</span>`).join('');
+
   return c.html(`<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -213,9 +227,62 @@ app.get('/books/:id', requireAuth(), async (c) => {
         <span>Picked by ${book.added_by_name}</span>
       </a>
     </div>
+
+    <div class="book-ratings">
+      <div class="ratings-header">
+        <h2>Ratings</h2>
+        ${hasRated
+          ? (avg !== null
+              ? `<span class="ratings-avg">${avg.toFixed(1)} avg · ${rated.length} of ${ratings.length}</span>`
+              : '')
+          : `<span class="ratings-avg">Rate to see others</span>`}
+      </div>
+
+      <form action="/books/${book.id}/rating" method="post" class="my-rating">
+        <div class="my-rating-label">Your rating</div>
+        <div class="star-buttons">
+          ${[1, 2, 3, 4, 5].map(n => `
+            <button type="submit" name="rating" value="${n}" class="star-btn ${n <= myRating ? 'on' : 'off'}" aria-label="Rate ${n} star${n === 1 ? '' : 's'}">★</button>
+          `).join('')}
+          ${hasRated ? `<button type="submit" name="rating" value="0" class="star-clear" aria-label="Clear rating">clear</button>` : ''}
+        </div>
+      </form>
+
+      ${hasRated ? `
+      <ul class="ratings-list">
+        ${ratings.filter(r => r.user_id !== user.id).map(r => `
+          <li class="rating-row">
+            <a href="/profile/${r.username}" class="rating-who">
+              <img src="${r.avatar_url}" alt="${r.display_name}" class="rating-avatar">
+              <span>${r.display_name}</span>
+            </a>
+            <span class="rating-stars">
+              ${r.rating !== null ? stars(r.rating) : '<span class="rating-empty">not rated</span>'}
+            </span>
+          </li>
+        `).join('')}
+      </ul>
+      ` : `<p class="ratings-locked">Pick your rating to reveal what everyone else thought.</p>`}
+    </div>
   </div>
 </body>
 </html>`);
+});
+
+// Set or clear current user's rating for a book
+app.post('/books/:id/rating', requireAuth(), async (c) => {
+  const user = c.get('user')!;
+  const bookId = parseInt(c.req.param('id'));
+  const body = await c.req.parseBody();
+  const rating = parseInt(String(body.rating ?? ''));
+
+  if (Number.isInteger(rating) && rating >= 1 && rating <= 5) {
+    await setBookRating(c.env.DB, bookId, user.id, rating);
+  } else if (rating === 0) {
+    await clearBookRating(c.env.DB, bookId, user.id);
+  }
+
+  return c.redirect(`/books/${bookId}`);
 });
 
 // Profile page

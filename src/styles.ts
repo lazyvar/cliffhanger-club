@@ -885,6 +885,146 @@ a.book-detail-picker:hover {
   color: var(--primary);
 }
 
+/* Book ratings */
+.book-ratings {
+  margin-top: 1.5rem;
+  background: var(--bg-card);
+  border-radius: var(--radius);
+  padding: 1.5rem 2rem;
+  border: 1px solid var(--border);
+}
+
+.ratings-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 1rem;
+}
+
+.ratings-header h2 {
+  font-size: 1.1rem;
+  color: var(--text);
+}
+
+.ratings-avg {
+  font-size: 0.9rem;
+  color: var(--text-muted);
+}
+
+.my-rating {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.75rem 0;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.my-rating-label {
+  font-size: 0.9rem;
+  color: var(--text-muted);
+}
+
+.star-buttons {
+  display: flex;
+  align-items: center;
+  gap: 0.15rem;
+}
+
+.star-btn {
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 1.75rem;
+  line-height: 1;
+  padding: 0.1rem 0.15rem;
+  color: var(--border);
+  transition: color 0.15s ease, transform 0.05s ease;
+}
+
+.star-btn.on {
+  color: var(--accent);
+}
+
+.star-btn:hover {
+  color: var(--accent);
+  transform: scale(1.1);
+}
+
+.star-clear {
+  margin-left: 0.5rem;
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  font-size: 0.8rem;
+  text-decoration: underline;
+}
+
+.star-clear:hover {
+  color: var(--primary);
+}
+
+.ratings-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.rating-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.5rem 0;
+}
+
+.rating-who {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  color: var(--text);
+  text-decoration: none;
+  font-size: 0.95rem;
+}
+
+.rating-who:hover {
+  color: var(--primary);
+}
+
+.rating-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.rating-stars {
+  display: inline-flex;
+  gap: 0.05rem;
+  font-size: 1.1rem;
+  line-height: 1;
+}
+
+.star.on { color: var(--accent); }
+.star.off { color: var(--border); }
+
+.rating-empty {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  font-style: italic;
+}
+
+.ratings-locked {
+  margin-top: 0.5rem;
+  padding: 0.75rem 0.9rem;
+  background: var(--bg-card-hover);
+  border-radius: var(--radius-sm);
+  font-size: 0.9rem;
+  color: var(--text-muted);
+  font-style: italic;
+}
+
 /* Profile */
 .profile-header {
   text-align: center;

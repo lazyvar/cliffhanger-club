@@ -54,5 +54,17 @@ CREATE TABLE books (
   FOREIGN KEY (added_by) REFERENCES users(id)
 );
 
+-- Book ratings (one per user per book)
+CREATE TABLE book_ratings (
+  id INTEGER PRIMARY KEY,
+  book_id INTEGER NOT NULL,
+  user_id INTEGER NOT NULL,
+  rating INTEGER NOT NULL CHECK (rating BETWEEN 1 AND 5),
+  created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (book_id) REFERENCES books(id),
+  FOREIGN KEY (user_id) REFERENCES users(id),
+  UNIQUE(book_id, user_id)
+);
+
 -- Initialize settings
 INSERT INTO settings (key, value) VALUES ('wrapped_visible', 'false');
