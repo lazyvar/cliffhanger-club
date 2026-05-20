@@ -185,6 +185,27 @@ function memberPickSlide(question: BallotQuestion, answers: AnswerWithVoter[], m
   `;
 }
 
+function shortTextSlide(question: BallotQuestion, answers: AnswerWithVoter[], members: BallotMember[]): string {
+  const qAnswers = answers.filter(a => a.question_id === question.id);
+  const byVoter = new Map<number, string>(qAnswers.map(a => [a.voter_id, a.text_value ?? '']));
+  const isWordCard = /word of the year/i.test(question.title);
+  return `
+    <div class="slide-qmeta">Question ${question.position} of 13 · short text</div>
+    <h2 class="slide-qtitle">${question.emoji ?? ''} ${escapeHtml(question.title)}</h2>
+    <div class="slide-quotes">
+      ${members.map(m => {
+        const text = byVoter.get(m.id) ?? '—';
+        return `
+          <div class="slide-quote-cell">
+            <div class="who">${escapeHtml(m.display_name)}</div>
+            <div class="what ${isWordCard ? 'word' : ''}">${escapeHtml(text)}</div>
+          </div>
+        `;
+      }).join('')}
+    </div>
+  `;
+}
+
 function renderSlides(d: PresentationData): string[] {
   const slides: string[] = [];
 
@@ -218,7 +239,12 @@ function renderSlides(d: PresentationData): string[] {
     slides.push(memberPickSlide(q, d.answers, d.members));
   }
 
-  // (Tasks 17-19 will add quote, leaderboard, and finale slides here.)
+  // Short-text quote cards
+  for (const q of d.questions.filter(q => q.question_type === 'short_text')) {
+    slides.push(shortTextSlide(q, d.answers, d.members));
+  }
+
+  // (Tasks 18-19 will add leaderboard and finale slides here.)
 
   // Outro
   slides.push(`
