@@ -1,7 +1,6 @@
 -- Seed users with pre-hashed passwords
 -- Passwords are hashed using SHA-256 with "username:password" format
 -- Password = username for each user
--- Avatar URLs are placeholders - replace with actual images
 
 INSERT INTO users (username, password_hash, display_name, avatar_url) VALUES
   ('erik', '1576be387e9e677a351b6089e999e439b8be179d5d22f2bc8619bdcf76fe5b6b', 'Erik', '/images/erik.png'),
@@ -9,26 +8,36 @@ INSERT INTO users (username, password_hash, display_name, avatar_url) VALUES
   ('haydn', 'a321d8ba77107e7e0f497ab25cb18bc776b2166574836a94928b03507e76cb6d', 'Haydn', '/images/haydn.png'),
   ('will', '708268c0d22e960bc42096f3113b12481643c7d4feaab54c6858f378af762e5c', 'Will', '/images/will.png');
 
--- Sample questions for Year in Review
-INSERT INTO questions (question_text, question_type, options) VALUES
-  ('What was your favorite book we read this year?', 'text', NULL),
-  ('Which book surprised you the most?', 'text', NULL),
-  ('Rate your overall book club experience this year (1-5)', 'rating', NULL),
-  ('What genre should we explore more next year?', 'text', NULL),
-  ('Which book sparked the best discussion?', 'text', NULL);
-
 -- Books (added_by: erik=1, mack=2, haydn=3, will=4)
 -- Cover images live under public/images/covers/ and are served as static assets.
-INSERT INTO books (title, author, cover_url, added_by, status) VALUES
-  ('We Were Eight Years in Power', 'Ta-Nehisi Coates', '/images/covers/we-were-eight-years-in-power.jpg', 3, 'completed'),
-  ('Lamb', 'Christopher Moore', '/images/covers/lamb.jpg', 1, 'completed'),
-  ('The Fisherman', 'John Langan', '/images/covers/the-fisherman.jpg', 4, 'completed'),
-  ('Solaris', 'Stanisław Lem', '/images/covers/solaris.jpg', 2, 'completed'),
-  ('Notes from Underground', 'Fyodor Dostoevsky', '/images/covers/notes-from-underground.jpg', 3, 'completed'),
-  ('Kitchen Confidential', 'Anthony Bourdain', '/images/covers/kitchen-confidential.jpg', 1, 'completed'),
-  ('The Brief and Frightening Reign of Phil', 'George Saunders', '/images/covers/the-brief-and-frightening-reign-of-phil.jpg', 4, 'completed'),
-  ('If on a Winter''s Night a Traveler', 'Italo Calvino', '/images/covers/if-on-a-winters-night-a-traveler.jpg', 2, 'completed'),
-  ('Wuthering Heights', 'Emily Brontë', '/images/covers/wuthering-heights.jpg', 3, 'completed'),
-  ('There Is No Antimemetics Division', 'qntm', '/images/covers/there-is-no-antimemetics-division.jpg', 1, 'completed'),
-  ('The Lathe of Heaven', 'Ursula K. Le Guin', '/images/covers/the-lathe-of-heaven.jpg', 4, 'upcoming'),
-  ('Martyr!', 'Kaveh Akbar', '/images/covers/martyr.jpg', 2, 'upcoming');
+-- read_date and year_published populated for 2024 wrapped eligibility.
+INSERT INTO books (title, author, cover_url, added_by, status, read_date, year_published) VALUES
+  ('We Were Eight Years in Power', 'Ta-Nehisi Coates', '/images/covers/we-were-eight-years-in-power.jpg', 3, 'completed', '2024-01-15', 2017),
+  ('Lamb', 'Christopher Moore', '/images/covers/lamb.jpg', 1, 'completed', '2024-02-15', 2002),
+  ('The Fisherman', 'John Langan', '/images/covers/the-fisherman.jpg', 4, 'completed', '2024-03-15', 2016),
+  ('Solaris', 'Stanisław Lem', '/images/covers/solaris.jpg', 2, 'completed', '2024-04-15', 1961),
+  ('Notes from Underground', 'Fyodor Dostoevsky', '/images/covers/notes-from-underground.jpg', 3, 'completed', '2024-05-15', 1864),
+  ('Kitchen Confidential', 'Anthony Bourdain', '/images/covers/kitchen-confidential.jpg', 1, 'completed', '2024-06-15', 2000),
+  ('The Brief and Frightening Reign of Phil', 'George Saunders', '/images/covers/the-brief-and-frightening-reign-of-phil.jpg', 4, 'completed', '2024-07-15', 2005),
+  ('If on a Winter''s Night a Traveler', 'Italo Calvino', '/images/covers/if-on-a-winters-night-a-traveler.jpg', 2, 'completed', '2024-08-15', 1979),
+  ('Wuthering Heights', 'Emily Brontë', '/images/covers/wuthering-heights.jpg', 3, 'completed', '2024-09-15', 1847),
+  ('There Is No Antimemetics Division', 'qntm', '/images/covers/there-is-no-antimemetics-division.jpg', 1, 'completed', '2024-10-15', 2021),
+  ('The Lathe of Heaven', 'Ursula K. Le Guin', '/images/covers/the-lathe-of-heaven.jpg', 4, 'upcoming', NULL, 1971),
+  ('Martyr!', 'Kaveh Akbar', '/images/covers/martyr.jpg', 2, 'upcoming', NULL, 2024);
+
+-- 2024 ballot questions in deck order
+-- Positions 1-9 are book_pick, 10-11 member_pick, 12-13 short_text
+INSERT INTO ballot_questions (year, position, question_type, emoji, title, hint) VALUES
+  (2024, 1, 'book_pick',   '📖', 'Favorite book of the year',     'pick the one you loved most'),
+  (2024, 2, 'book_pick',   '💬', 'Best discussion',                'the one that lit up the meetup'),
+  (2024, 3, 'book_pick',   '🪨', 'Hardest read',                   'the slog'),
+  (2024, 4, 'book_pick',   '😲', 'Most surprising',                'expected one thing, got another'),
+  (2024, 5, 'book_pick',   '♻️', 'Most likely to reread',         'you''d open it again tomorrow'),
+  (2024, 6, 'book_pick',   '😂', 'Funniest',                       'made you laugh out loud'),
+  (2024, 7, 'book_pick',   '🎬', 'Best ending',                    'stuck the landing'),
+  (2024, 8, 'book_pick',   '🧑', 'Best protagonist',               'main character you''d want to hang out with'),
+  (2024, 9, 'book_pick',   '😈', 'Best villain or antagonist',     'character you loved to hate'),
+  (2024, 10, 'member_pick', '🏆', 'Best book pick of the year',     'who chose the book that won the room'),
+  (2024, 11, 'member_pick', '🔥', 'Hottest take of the year',       'who had the spiciest opinion'),
+  (2024, 12, 'short_text',  '✍️', 'Best line or quote',             'one sentence from this year''s reading'),
+  (2024, 13, 'short_text',  '📝', 'Word of the year',               'one word that captures your reading year');
