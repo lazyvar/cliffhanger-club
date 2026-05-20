@@ -27,7 +27,7 @@ import {
   getWrappedYear, isBallotOpen,
   getBallotQuestions, getEligibleBooks, getAllBallotMembers,
   getUserBallotAnswers, getUserRatingsForYear, hasSubmitted,
-  getAllSubmissionStatus,
+  getAllSubmissionStatus, upsertBallotAnswer,
 } from './db-wrapped';
 import { loginPage } from './pages/login';
 import { dashboardPage } from './pages/dashboard';
@@ -452,7 +452,45 @@ app.get('/wrapped/ballot', requireAuth(), async (c) => {
     totalSteps, currentStep,
   }));
 });
-app.post('/wrapped/ballot/answer', requireAuth(), (c) => c.text('TODO', 200));
+app.post('/wrapped/ballot/answer', requireAuth(), async (c) => {
+  const user = c.get('user')!;
+  const year = await getWrappedYear(c.env.DB);
+  const open = await isBallotOpen(c.env.DB);
+  if (!open) return c.redirect('/wrapped/ballot');
+
+  if (await hasSubmitted(c.env.DB, year, user.id)) {
+    return c.redirect('/wrapped/ballot');
+  }
+
+  const body = await c.req.parseBody();
+  const questionId = parseInt(String(body.question_id ?? ''), 10);
+  if (!Number.isFinite(questionId)) return c.text('Bad request', 400);
+
+  const questions = await getBallotQuestions(c.env.DB, year);
+  const q = questions.find(q => q.id === questionId);
+  if (!q) return c.text('Unknown question', 400);
+
+  const eligibleBooks = await getEligibleBooks(c.env.DB, year);
+  const eligibleIds = new Set(eligibleBooks.map(b => b.id));
+
+  if (q.question_type === 'book_pick') {
+    const bookId = parseInt(String(body.book_id ?? ''), 10);
+    if (!Number.isFinite(bookId) || !eligibleIds.has(bookId)) return c.text('Invalid book', 400);
+    await upsertBallotAnswer(c.env.DB, q.id, user.id, { book_id: bookId });
+  } else if (q.question_type === 'member_pick') {
+    const targetUserId = parseInt(String(body.target_user_id ?? ''), 10);
+    if (!Number.isFinite(targetUserId)) return c.text('Invalid member', 400);
+    if (targetUserId === user.id) return c.text('Cannot pick yourself', 400);
+    await upsertBallotAnswer(c.env.DB, q.id, user.id, { target_user_id: targetUserId });
+  } else {
+    const text = String(body.text_value ?? '').trim().slice(0, 280);
+    if (!text) return c.text('Text required', 400);
+    await upsertBallotAnswer(c.env.DB, q.id, user.id, { text_value: text });
+  }
+
+  const nextStep = q.position + 1;
+  return c.redirect(`/wrapped/ballot?step=${nextStep}`);
+});
 app.post('/wrapped/ballot/rating', requireAuth(), (c) => c.text('TODO', 200));
 app.post('/wrapped/ballot/submit', requireAuth(), (c) => c.text('TODO', 200));
 app.get('/admin/wrapped', requireAuth(), requireAdmin(), (c) => c.text('TODO: admin wrapped', 200));
