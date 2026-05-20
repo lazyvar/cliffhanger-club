@@ -56,12 +56,60 @@ export function presentationPage(d: PresentationData): string {
 }
 
 function renderSlides(d: PresentationData): string[] {
-  // Placeholder list — Tasks 14-19 replace this with real intro/stat/reveal/etc.
   const slides: string[] = [];
-  slides.push(`<div class="slide-center"><div class="ornament">❦</div><h2 class="big-title">Cliffhanger Club</h2><div class="big-year">${d.year}</div><div class="tag">Year in Review</div></div>`);
-  slides.push(`<div class="slide-center"><div class="big-title">… more slides coming …</div></div>`);
-  slides.push(`<div class="slide-center"><div class="ornament">❦</div><div class="big-title">See you in ${d.year + 1}</div><div class="tag">— Cliffhanger Club —</div></div>`);
+
+  // 1. Intro
+  slides.push(`
+    <div class="slide-center">
+      <div class="ornament">❦</div>
+      <h2 class="big-title">Cliffhanger Club</h2>
+      <div class="big-year">${d.year}</div>
+      <div class="tag">— Year in Review —</div>
+    </div>
+  `);
+
+  // 2-4. Stats
+  slides.push(slideStat('This year we read', d.stats.total_books, 'books, cover to cover',
+    d.stats.oldest_year && d.stats.newest_year ? `— from ${d.stats.oldest_year} to ${d.stats.newest_year} —` : ''));
+  if (d.stats.oldest_year !== null && d.stats.newest_year !== null) {
+    const span = d.stats.newest_year - d.stats.oldest_year;
+    slides.push(slideStat('Spanning', span, span === 1 ? 'year of publication history' : 'years of publication history',
+      `— ${d.stats.oldest_year} → ${d.stats.newest_year} —`));
+  }
+  slides.push(slideStat('Across', d.stats.distinct_authors, 'different authors', ''));
+
+  // (Tasks 15-19 will add book-pick, member-pick, quote, leaderboard, and finale slides here.)
+
+  // Outro
+  slides.push(`
+    <div class="slide-center">
+      <div class="ornament">❦</div>
+      <div class="big-title">See you in ${d.year + 1}</div>
+      <div class="tag">— Cliffhanger Club —</div>
+    </div>
+  `);
+
   return slides;
+}
+
+function slideStat(label: string, value: number | string, suffix: string, sub: string): string {
+  return `
+    <div class="slide-stat" style="display:flex;flex-direction:column;justify-content:center;flex:1;">
+      <div class="slide-qmeta" style="text-align:center;">${escapeHtml(label)}</div>
+      <div class="big">${value}</div>
+      <div class="stat-label">${escapeHtml(suffix)}</div>
+      ${sub ? `<div class="stat-sub">${escapeHtml(sub)}</div>` : ''}
+    </div>
+  `;
+}
+
+function escapeHtml(s: string): string {
+  return String(s)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
 }
 
 export function presentationLockedPage(user: User, isAdmin: boolean): string {
