@@ -28,12 +28,14 @@ import {
   getBallotQuestions, getEligibleBooks, getAllBallotMembers,
   getUserBallotAnswers, getUserRatingsForYear, hasSubmitted,
   getAllSubmissionStatus, upsertBallotAnswer, setUserBookRating, recordSubmission,
+  setWrappedYear, setBallotOpen, setRevealUnlocked,
 } from './db-wrapped';
 import { loginPage } from './pages/login';
 import { dashboardPage } from './pages/dashboard';
 import { adminPage } from './pages/admin';
 import { ballotPage } from './pages/wrapped/ballot';
 import { ballotClosedPage, ballotSubmittedPage, ballotEmptyPoolPage } from './pages/wrapped/ballot-misc';
+import { wrappedAdminPage } from './pages/wrapped/admin';
 import { styles } from './styles';
 import { getCookie } from 'hono/cookie';
 
@@ -548,9 +550,36 @@ app.post('/wrapped/ballot/submit', requireAuth(), async (c) => {
   await recordSubmission(c.env.DB, year, user.id);
   return c.redirect('/wrapped/ballot');
 });
-app.get('/admin/wrapped', requireAuth(), requireAdmin(), (c) => c.text('TODO: admin wrapped', 200));
-app.post('/admin/wrapped/year', requireAuth(), requireAdmin(), (c) => c.text('TODO', 200));
-app.post('/admin/wrapped/ballot-open', requireAuth(), requireAdmin(), (c) => c.text('TODO', 200));
-app.post('/admin/wrapped/reveal', requireAuth(), requireAdmin(), (c) => c.text('TODO', 200));
+app.get('/admin/wrapped', requireAuth(), requireAdmin(), async (c) => {
+  const user = c.get('user')!;
+  const [year, ballotOpen, revealUnlocked] = await Promise.all([
+    getWrappedYear(c.env.DB),
+    isBallotOpen(c.env.DB),
+    isRevealUnlocked(c.env.DB),
+  ]);
+  const status = await getAllSubmissionStatus(c.env.DB, year);
+  return c.html(wrappedAdminPage(user, year, ballotOpen, revealUnlocked, status));
+});
+
+app.post('/admin/wrapped/year', requireAuth(), requireAdmin(), async (c) => {
+  const body = await c.req.parseBody();
+  const year = parseInt(String(body.year ?? ''), 10);
+  if (Number.isFinite(year) && year >= 2020 && year <= 2100) {
+    await setWrappedYear(c.env.DB, year);
+  }
+  return c.redirect('/admin/wrapped');
+});
+
+app.post('/admin/wrapped/ballot-open', requireAuth(), requireAdmin(), async (c) => {
+  const body = await c.req.parseBody();
+  await setBallotOpen(c.env.DB, String(body.open ?? '') === 'true');
+  return c.redirect('/admin/wrapped');
+});
+
+app.post('/admin/wrapped/reveal', requireAuth(), requireAdmin(), async (c) => {
+  const body = await c.req.parseBody();
+  await setRevealUnlocked(c.env.DB, String(body.unlocked ?? '') === 'true');
+  return c.redirect('/admin/wrapped');
+});
 
 export default app;
