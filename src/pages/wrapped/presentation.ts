@@ -29,7 +29,10 @@ export function presentationPage(d: PresentationData): string {
 </head>
 <body>
   <div class="wrapped-stage" id="stage">
-    ${slides.map((html, i) => `<section class="wrapped-slide ${i === 0 ? 'is-active' : ''}" data-index="${i}">${html}</section>`).join('')}
+    ${slides.map((html, i) => {
+      const extra = html.includes('slide-finale-inner') ? ' slide-finale' : '';
+      return `<section class="wrapped-slide${extra} ${i === 0 ? 'is-active' : ''}" data-index="${i}">${html}</section>`;
+    }).join('')}
   </div>
   <script>
     (function() {
@@ -222,6 +225,40 @@ function leaderboardSlide(leaderboard: BookLeaderboardEntry[]): string {
   `;
 }
 
+function finaleSlide(leaderboard: BookLeaderboardEntry[], members: BallotMember[]): string {
+  const winner = leaderboard[0];
+  if (!winner || winner.num_ratings === 0) {
+    return `<div class="slide-center"><div class="big-title">No Book of the Year yet</div><div class="tag">need ratings to crown a winner</div></div>`;
+  }
+
+  const stars = (rating: number) => '★'.repeat(rating) + '☆'.repeat(5 - rating);
+  const ratingByVoter = new Map<number, number>(winner.per_member.map(m => [m.user_id, m.rating]));
+
+  return `
+    <section class="slide-finale-inner">
+      <div class="finale-label">— And the Cliffhanger Club Book of the Year is —</div>
+      <h2 class="finale-h">Book of the Year</h2>
+      <div class="finale-cover">${winner.cover_url
+        ? `<img src="${winner.cover_url}" alt="${escapeHtml(winner.title)}">`
+        : `<div>${escapeHtml(winner.title.toUpperCase())}<br><br>${escapeHtml(winner.author)}</div>`}</div>
+      <div class="finale-title">${escapeHtml(winner.title)}</div>
+      <div class="finale-author">${escapeHtml(winner.author)}${winner.year_published ? ` · ${winner.year_published}` : ''}</div>
+      <div class="finale-rating">★ ${winner.avg_rating.toFixed(2)}</div>
+      <div class="finale-per-member">
+        ${members.map(m => {
+          const r = ratingByVoter.get(m.id);
+          return `
+            <div class="cell">
+              <div class="who">${escapeHtml(m.display_name)}</div>
+              <div class="stars-sm">${r ? stars(r) : '— · —'}</div>
+            </div>
+          `;
+        }).join('')}
+      </div>
+    </section>
+  `;
+}
+
 function renderSlides(d: PresentationData): string[] {
   const slides: string[] = [];
 
@@ -265,7 +302,10 @@ function renderSlides(d: PresentationData): string[] {
     slides.push(leaderboardSlide(d.leaderboard));
   }
 
-  // (Task 19 will add finale slide here.)
+  // Finale: Book of the Year (highest average rating)
+  if (d.leaderboard.length > 0 && d.leaderboard[0].num_ratings > 0) {
+    slides.push(finaleSlide(d.leaderboard, d.members));
+  }
 
   // Outro
   slides.push(`
