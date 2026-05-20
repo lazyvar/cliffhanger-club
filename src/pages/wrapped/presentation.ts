@@ -55,6 +55,84 @@ export function presentationPage(d: PresentationData): string {
 </html>`;
 }
 
+interface VoterCard {
+  voter_id: number;
+  voter_display_name: string;
+  voter_avatar_url: string;
+  book_id: number | null;
+  book_title: string | null;
+  book_cover_url: string | null;
+  isWinner: boolean;
+}
+
+function tallyBookPicks(question: BallotQuestion, answers: AnswerWithVoter[], members: BallotMember[]): {
+  cards: VoterCard[];
+  winnerBookIds: Set<number>;
+  caption: string;
+} {
+  const qAnswers = answers.filter(a => a.question_id === question.id);
+  const counts = new Map<number, number>();
+  for (const a of qAnswers) {
+    if (a.book_id !== null) counts.set(a.book_id, (counts.get(a.book_id) ?? 0) + 1);
+  }
+  let topCount = 0;
+  for (const c of counts.values()) topCount = Math.max(topCount, c);
+  const winnerBookIds = new Set<number>();
+  for (const [bookId, count] of counts) if (count === topCount && topCount > 0) winnerBookIds.add(bookId);
+
+  const byVoter = new Map<number, AnswerWithVoter>(qAnswers.map(a => [a.voter_id, a]));
+  const cards: VoterCard[] = members.map(m => {
+    const a = byVoter.get(m.id);
+    return {
+      voter_id: m.id,
+      voter_display_name: m.display_name,
+      voter_avatar_url: m.avatar_url,
+      book_id: a?.book_id ?? null,
+      book_title: a?.book_title ?? null,
+      book_cover_url: a?.book_cover_url ?? null,
+      isWinner: a?.book_id != null && winnerBookIds.has(a.book_id),
+    };
+  });
+
+  let caption = '';
+  if (winnerBookIds.size === 1) {
+    const winnerId = Array.from(winnerBookIds)[0];
+    const winnerTitle = qAnswers.find(a => a.book_id === winnerId)?.book_title ?? '';
+    caption = topCount === members.length
+      ? `— unanimous: ${winnerTitle} —`
+      : `— ${winnerTitle} takes it, ${topCount} to ${members.length - topCount} —`;
+  } else if (winnerBookIds.size > 1) {
+    const titles = Array.from(winnerBookIds).map(id =>
+      qAnswers.find(a => a.book_id === id)?.book_title ?? '').filter(Boolean);
+    caption = `— a tie between ${titles.join(' and ')} —`;
+  } else {
+    caption = '— no votes cast —';
+  }
+
+  return { cards, winnerBookIds, caption };
+}
+
+function bookPickSlide(question: BallotQuestion, answers: AnswerWithVoter[], members: BallotMember[]): string {
+  const { cards, caption } = tallyBookPicks(question, answers, members);
+  return `
+    <div class="slide-qmeta">Question ${question.position} of 13 · pick a book</div>
+    <h2 class="slide-qtitle">${question.emoji ?? ''} ${escapeHtml(question.title)}</h2>
+    <div class="slide-row">
+      ${cards.map(c => `
+        <div class="slide-pick ${c.isWinner ? 'is-winner' : ''}">
+          <div class="av"><img src="${c.voter_avatar_url}" alt=""></div>
+          <div class="name">${escapeHtml(c.voter_display_name)}</div>
+          <div class="cover">${c.book_cover_url
+            ? `<img src="${c.book_cover_url}" alt="${escapeHtml(c.book_title ?? '')}">`
+            : escapeHtml((c.book_title ?? '').toUpperCase())}</div>
+          <div class="title-cap">${escapeHtml(c.book_title ?? '—')}</div>
+        </div>
+      `).join('')}
+    </div>
+    <div class="slide-caption">${escapeHtml(caption)}</div>
+  `;
+}
+
 function renderSlides(d: PresentationData): string[] {
   const slides: string[] = [];
 
@@ -78,7 +156,12 @@ function renderSlides(d: PresentationData): string[] {
   }
   slides.push(slideStat('Across', d.stats.distinct_authors, 'different authors', ''));
 
-  // (Tasks 15-19 will add book-pick, member-pick, quote, leaderboard, and finale slides here.)
+  // Book-pick reveals
+  for (const q of d.questions.filter(q => q.question_type === 'book_pick')) {
+    slides.push(bookPickSlide(q, d.answers, d.members));
+  }
+
+  // (Tasks 16-19 will add member-pick, quote, leaderboard, and finale slides here.)
 
   // Outro
   slides.push(`
