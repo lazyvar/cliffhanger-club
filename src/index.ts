@@ -22,10 +22,18 @@ import {
   setBookRating,
   clearBookRating,
 } from './db';
-import { isRevealUnlocked } from './db-wrapped';
+import {
+  isRevealUnlocked,
+  getWrappedYear, isBallotOpen,
+  getBallotQuestions, getEligibleBooks, getAllBallotMembers,
+  getUserBallotAnswers, getUserRatingsForYear, hasSubmitted,
+  getAllSubmissionStatus,
+} from './db-wrapped';
 import { loginPage } from './pages/login';
 import { dashboardPage } from './pages/dashboard';
 import { adminPage } from './pages/admin';
+import { ballotPage } from './pages/wrapped/ballot';
+import { ballotClosedPage, ballotSubmittedPage, ballotEmptyPoolPage } from './pages/wrapped/ballot-misc';
 import { styles } from './styles';
 import { getCookie } from 'hono/cookie';
 
@@ -396,7 +404,54 @@ app.get('/admin', requireAuth(), requireAdmin(), async (c) => {
 // ----- Wrapped (placeholder; filled in by later tasks) -----
 
 app.get('/wrapped', requireAuth(), (c) => c.text('TODO: presentation', 200));
-app.get('/wrapped/ballot', requireAuth(), (c) => c.text('TODO: ballot', 200));
+app.get('/wrapped/ballot', requireAuth(), async (c) => {
+  const user = c.get('user')!;
+  const isAdmin = user.username === 'mack';
+  const year = await getWrappedYear(c.env.DB);
+  const open = await isBallotOpen(c.env.DB);
+
+  if (!open) return c.html(ballotClosedPage(user, isAdmin));
+
+  const submitted = await hasSubmitted(c.env.DB, year, user.id);
+  if (submitted) {
+    const status = await getAllSubmissionStatus(c.env.DB, year);
+    const allSubmitted = status.every(s => s.submitted);
+    return c.html(ballotSubmittedPage(user, isAdmin, allSubmitted));
+  }
+
+  const [questions, eligibleBooks, members, answers, ratings] = await Promise.all([
+    getBallotQuestions(c.env.DB, year),
+    getEligibleBooks(c.env.DB, year),
+    getAllBallotMembers(c.env.DB),
+    getUserBallotAnswers(c.env.DB, year, user.id),
+    getUserRatingsForYear(c.env.DB, year, user.id),
+  ]);
+
+  if (eligibleBooks.length === 0) return c.html(ballotEmptyPoolPage(user, isAdmin, year));
+
+  const totalSteps = questions.length + eligibleBooks.length;
+
+  // Resume at first unanswered question; if all answered, the ratings screen.
+  let resumeStep = questions.length + 1;
+  for (let i = 0; i < questions.length; i++) {
+    if (!answers.find(a => a.question_id === questions[i].id)) {
+      resumeStep = i + 1;
+      break;
+    }
+  }
+
+  const requestedStep = parseInt(c.req.query('step') ?? '', 10);
+  const stepFromQuery = Number.isFinite(requestedStep) && requestedStep >= 1 && requestedStep <= questions.length + 1
+    ? requestedStep
+    : null;
+
+  const currentStep = stepFromQuery ?? resumeStep;
+
+  return c.html(ballotPage({
+    user, isAdmin, year, questions, answers, ratings, eligibleBooks, members,
+    totalSteps, currentStep,
+  }));
+});
 app.post('/wrapped/ballot/answer', requireAuth(), (c) => c.text('TODO', 200));
 app.post('/wrapped/ballot/rating', requireAuth(), (c) => c.text('TODO', 200));
 app.post('/wrapped/ballot/submit', requireAuth(), (c) => c.text('TODO', 200));
