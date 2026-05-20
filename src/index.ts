@@ -27,7 +27,7 @@ import {
   getWrappedYear, isBallotOpen,
   getBallotQuestions, getEligibleBooks, getAllBallotMembers,
   getUserBallotAnswers, getUserRatingsForYear, hasSubmitted,
-  getAllSubmissionStatus, upsertBallotAnswer,
+  getAllSubmissionStatus, upsertBallotAnswer, setUserBookRating,
 } from './db-wrapped';
 import { loginPage } from './pages/login';
 import { dashboardPage } from './pages/dashboard';
@@ -491,7 +491,31 @@ app.post('/wrapped/ballot/answer', requireAuth(), async (c) => {
   const nextStep = q.position + 1;
   return c.redirect(`/wrapped/ballot?step=${nextStep}`);
 });
-app.post('/wrapped/ballot/rating', requireAuth(), (c) => c.text('TODO', 200));
+app.post('/wrapped/ballot/rating', requireAuth(), async (c) => {
+  const user = c.get('user')!;
+  const year = await getWrappedYear(c.env.DB);
+  const open = await isBallotOpen(c.env.DB);
+  if (!open) return c.redirect('/wrapped/ballot');
+
+  if (await hasSubmitted(c.env.DB, year, user.id)) {
+    return c.redirect('/wrapped/ballot');
+  }
+
+  const body = await c.req.parseBody();
+  const bookId = parseInt(String(body.book_id ?? ''), 10);
+  const rating = parseInt(String(body.rating ?? ''), 10);
+  if (!Number.isFinite(bookId) || !Number.isFinite(rating) || rating < 1 || rating > 5) {
+    return c.text('Bad request', 400);
+  }
+
+  const eligibleBooks = await getEligibleBooks(c.env.DB, year);
+  if (!eligibleBooks.some(b => b.id === bookId)) return c.text('Invalid book', 400);
+
+  await setUserBookRating(c.env.DB, bookId, user.id, rating);
+
+  const questions = await getBallotQuestions(c.env.DB, year);
+  return c.redirect(`/wrapped/ballot?step=${questions.length + 1}`);
+});
 app.post('/wrapped/ballot/submit', requireAuth(), (c) => c.text('TODO', 200));
 app.get('/admin/wrapped', requireAuth(), requireAdmin(), (c) => c.text('TODO: admin wrapped', 200));
 app.post('/admin/wrapped/year', requireAuth(), requireAdmin(), (c) => c.text('TODO', 200));
