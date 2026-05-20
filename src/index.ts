@@ -29,6 +29,7 @@ import {
   getUserBallotAnswers, getUserRatingsForYear, hasSubmitted,
   getAllSubmissionStatus, upsertBallotAnswer, setUserBookRating, recordSubmission,
   setWrappedYear, setBallotOpen, setRevealUnlocked,
+  getWrappedStats, getAllAnswersForYear, getRatingsLeaderboard,
 } from './db-wrapped';
 import { loginPage } from './pages/login';
 import { dashboardPage } from './pages/dashboard';
@@ -36,6 +37,7 @@ import { adminPage } from './pages/admin';
 import { ballotPage } from './pages/wrapped/ballot';
 import { ballotClosedPage, ballotSubmittedPage, ballotEmptyPoolPage } from './pages/wrapped/ballot-misc';
 import { wrappedAdminPage } from './pages/wrapped/admin';
+import { presentationPage, presentationLockedPage } from './pages/wrapped/presentation';
 import { styles } from './styles';
 import { getCookie } from 'hono/cookie';
 
@@ -405,7 +407,25 @@ app.get('/admin', requireAuth(), requireAdmin(), async (c) => {
 
 // ----- Wrapped (placeholder; filled in by later tasks) -----
 
-app.get('/wrapped', requireAuth(), (c) => c.text('TODO: presentation', 200));
+app.get('/wrapped', requireAuth(), async (c) => {
+  const user = c.get('user')!;
+  const isAdmin = user.username === 'mack';
+  const unlocked = await isRevealUnlocked(c.env.DB);
+  if (!unlocked) return c.html(presentationLockedPage(user, isAdmin));
+
+  const year = await getWrappedYear(c.env.DB);
+  const [stats, questions, answers, members, leaderboard] = await Promise.all([
+    getWrappedStats(c.env.DB, year),
+    getBallotQuestions(c.env.DB, year),
+    getAllAnswersForYear(c.env.DB, year),
+    getAllBallotMembers(c.env.DB),
+    getRatingsLeaderboard(c.env.DB, year),
+  ]);
+
+  return c.html(presentationPage({
+    user, isAdmin, year, stats, questions, answers, members, leaderboard,
+  }));
+});
 app.get('/wrapped/ballot', requireAuth(), async (c) => {
   const user = c.get('user')!;
   const isAdmin = user.username === 'mack';
