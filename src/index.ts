@@ -27,7 +27,7 @@ import {
   getWrappedYear, isBallotOpen,
   getBallotQuestions, getEligibleBooks, getAllBallotMembers,
   getUserBallotAnswers, getUserRatingsForYear, hasSubmitted,
-  getAllSubmissionStatus, upsertBallotAnswer, setUserBookRating,
+  getAllSubmissionStatus, upsertBallotAnswer, setUserBookRating, recordSubmission,
 } from './db-wrapped';
 import { loginPage } from './pages/login';
 import { dashboardPage } from './pages/dashboard';
@@ -516,7 +516,38 @@ app.post('/wrapped/ballot/rating', requireAuth(), async (c) => {
   const questions = await getBallotQuestions(c.env.DB, year);
   return c.redirect(`/wrapped/ballot?step=${questions.length + 1}`);
 });
-app.post('/wrapped/ballot/submit', requireAuth(), (c) => c.text('TODO', 200));
+app.post('/wrapped/ballot/submit', requireAuth(), async (c) => {
+  const user = c.get('user')!;
+  const year = await getWrappedYear(c.env.DB);
+  const open = await isBallotOpen(c.env.DB);
+  if (!open) return c.redirect('/wrapped/ballot');
+
+  if (await hasSubmitted(c.env.DB, year, user.id)) {
+    return c.redirect('/wrapped/ballot');
+  }
+
+  const [questions, eligibleBooks, answers, ratings] = await Promise.all([
+    getBallotQuestions(c.env.DB, year),
+    getEligibleBooks(c.env.DB, year),
+    getUserBallotAnswers(c.env.DB, year, user.id),
+    getUserRatingsForYear(c.env.DB, year, user.id),
+  ]);
+
+  const answeredIds = new Set(answers.map(a => a.question_id));
+  const missingQuestion = questions.find(q => !answeredIds.has(q.id));
+  if (missingQuestion) {
+    return c.redirect(`/wrapped/ballot?step=${missingQuestion.position}`);
+  }
+
+  const ratedIds = new Set(ratings.map(r => r.book_id));
+  const missingRating = eligibleBooks.find(b => !ratedIds.has(b.id));
+  if (missingRating) {
+    return c.redirect(`/wrapped/ballot?step=${questions.length + 1}`);
+  }
+
+  await recordSubmission(c.env.DB, year, user.id);
+  return c.redirect('/wrapped/ballot');
+});
 app.get('/admin/wrapped', requireAuth(), requireAdmin(), (c) => c.text('TODO: admin wrapped', 200));
 app.post('/admin/wrapped/year', requireAuth(), requireAdmin(), (c) => c.text('TODO', 200));
 app.post('/admin/wrapped/ballot-open', requireAuth(), requireAdmin(), (c) => c.text('TODO', 200));
