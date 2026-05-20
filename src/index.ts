@@ -13,13 +13,6 @@ import {
 } from './auth';
 import {
   getAllMembers,
-  getQuestions,
-  getUserAnswers,
-  saveAnswer,
-  getAllAnswers,
-  isWrappedVisible,
-  toggleWrappedVisibility,
-  getCompletionStatus,
   getBooks,
   getBookById,
   getBookOrderNumber,
@@ -29,10 +22,9 @@ import {
   setBookRating,
   clearBookRating,
 } from './db';
+import { isRevealUnlocked } from './db-wrapped';
 import { loginPage } from './pages/login';
 import { dashboardPage } from './pages/dashboard';
-import { questionsPage } from './pages/questions';
-import { wrappedPage, wrappedLockedPage } from './pages/wrapped';
 import { adminPage } from './pages/admin';
 import { styles } from './styles';
 import { getCookie } from 'hono/cookie';
@@ -59,9 +51,9 @@ app.get('/', async (c) => {
   }
 
   const isAdmin = user.username === 'mack';
-  const wrappedVisible = await isWrappedVisible(c.env.DB);
+  const wrappedUnlocked = await isRevealUnlocked(c.env.DB);
 
-  return c.html(dashboardPage({ user, isAdmin, wrappedVisible }));
+  return c.html(dashboardPage({ user, isAdmin, wrappedUnlocked }));
 });
 
 // Login page - shows member photos
@@ -395,66 +387,22 @@ app.get('/profile/:username', requireAuth(), async (c) => {
 </html>`);
 });
 
-// Wrapped questions page (requires auth)
-app.get('/wrapped/questions', requireAuth(), async (c) => {
-  const user = c.get('user')!;
-  const questions = await getQuestions(c.env.DB);
-  const answers = await getUserAnswers(c.env.DB, user.id);
-  const wrappedVisible = await isWrappedVisible(c.env.DB);
-  const isAdmin = user.username === 'mack';
-
-  return c.html(questionsPage(user, questions, answers, isAdmin, wrappedVisible));
-});
-
-// Save answers
-app.post('/wrapped/questions', requireAuth(), async (c) => {
-  const user = c.get('user')!;
-  const body = await c.req.parseBody();
-  const questions = await getQuestions(c.env.DB);
-
-  for (const question of questions) {
-    const answer = body[`q_${question.id}`];
-    if (answer && typeof answer === 'string' && answer.trim()) {
-      await saveAnswer(c.env.DB, user.id, question.id, answer.trim());
-    }
-  }
-
-  const answers = await getUserAnswers(c.env.DB, user.id);
-  const wrappedVisible = await isWrappedVisible(c.env.DB);
-  const isAdmin = user.username === 'mack';
-
-  return c.html(questionsPage(user, questions, answers, isAdmin, wrappedVisible, true));
-});
-
-// Wrapped page (requires auth)
-app.get('/wrapped', requireAuth(), async (c) => {
-  const user = c.get('user')!;
-  const isAdmin = user.username === 'mack';
-  const wrappedVisible = await isWrappedVisible(c.env.DB);
-
-  if (!wrappedVisible) {
-    return c.html(wrappedLockedPage(user, isAdmin));
-  }
-
-  const questions = await getQuestions(c.env.DB);
-  const answers = await getAllAnswers(c.env.DB);
-
-  return c.html(wrappedPage(user, questions, answers, isAdmin));
-});
-
 // Admin page (requires admin)
 app.get('/admin', requireAuth(), requireAdmin(), async (c) => {
   const user = c.get('user')!;
-  const wrappedVisible = await isWrappedVisible(c.env.DB);
-  const completionStatus = await getCompletionStatus(c.env.DB);
-
-  return c.html(adminPage(user, wrappedVisible, completionStatus));
+  return c.html(adminPage(user));
 });
 
-// Toggle wrapped visibility
-app.post('/admin/toggle-wrapped', requireAuth(), requireAdmin(), async (c) => {
-  await toggleWrappedVisibility(c.env.DB);
-  return c.redirect('/admin');
-});
+// ----- Wrapped (placeholder; filled in by later tasks) -----
+
+app.get('/wrapped', requireAuth(), (c) => c.text('TODO: presentation', 200));
+app.get('/wrapped/ballot', requireAuth(), (c) => c.text('TODO: ballot', 200));
+app.post('/wrapped/ballot/answer', requireAuth(), (c) => c.text('TODO', 200));
+app.post('/wrapped/ballot/rating', requireAuth(), (c) => c.text('TODO', 200));
+app.post('/wrapped/ballot/submit', requireAuth(), (c) => c.text('TODO', 200));
+app.get('/admin/wrapped', requireAuth(), requireAdmin(), (c) => c.text('TODO: admin wrapped', 200));
+app.post('/admin/wrapped/year', requireAuth(), requireAdmin(), (c) => c.text('TODO', 200));
+app.post('/admin/wrapped/ballot-open', requireAuth(), requireAdmin(), (c) => c.text('TODO', 200));
+app.post('/admin/wrapped/reveal', requireAuth(), requireAdmin(), (c) => c.text('TODO', 200));
 
 export default app;

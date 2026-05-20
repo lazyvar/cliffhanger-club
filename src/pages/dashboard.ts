@@ -3,10 +3,10 @@ import { User } from '../auth';
 interface DashboardProps {
   user: User;
   isAdmin: boolean;
-  wrappedVisible: boolean;
+  wrappedUnlocked: boolean;
 }
 
-export function dashboardPage({ user, isAdmin, wrappedVisible }: DashboardProps): string {
+export function dashboardPage({ user, isAdmin, wrappedUnlocked }: DashboardProps): string {
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -58,7 +58,7 @@ export function dashboardPage({ user, isAdmin, wrappedVisible }: DashboardProps)
         <div class="feature-icon">🎁</div>
         <div class="feature-title">2024 Wrapped</div>
         <div class="feature-desc">See everyone's answers and celebrate our year of reading together.</div>
-        <span class="feature-badge ${wrappedVisible ? '' : 'locked'}">${wrappedVisible ? 'View Now' : 'Coming Soon'}</span>
+        <span class="feature-badge ${wrappedUnlocked ? '' : 'locked'}">${wrappedUnlocked ? 'View Now' : 'Coming Soon'}</span>
       </a>
 
       ${isAdmin ? `
