@@ -21,7 +21,7 @@ CREATE TABLE settings (
   value TEXT NOT NULL
 );
 
--- Books table (now with year_published)
+-- Books table
 CREATE TABLE books (
   id INTEGER PRIMARY KEY,
   title TEXT NOT NULL,
@@ -30,7 +30,7 @@ CREATE TABLE books (
   added_by INTEGER,
   read_date TEXT,
   year_published INTEGER,
-  status TEXT DEFAULT 'upcoming',
+  status TEXT DEFAULT 'upcoming', -- upcoming, reading, completed
   created_at TEXT DEFAULT CURRENT_TIMESTAMP,
   FOREIGN KEY (added_by) REFERENCES users(id)
 );
@@ -59,7 +59,8 @@ CREATE TABLE ballot_questions (
   UNIQUE(year, position)
 );
 
--- Ballot answers
+-- Ballot answers — exactly one of (book_id, target_user_id, text_value) is set,
+-- depending on the referenced question's question_type.
 CREATE TABLE ballot_answers (
   id INTEGER PRIMARY KEY,
   question_id INTEGER NOT NULL,
@@ -69,6 +70,7 @@ CREATE TABLE ballot_answers (
   text_value TEXT,
   created_at TEXT DEFAULT CURRENT_TIMESTAMP,
   UNIQUE(question_id, user_id),
+  CHECK ((book_id IS NOT NULL) + (target_user_id IS NOT NULL) + (text_value IS NOT NULL) = 1),
   FOREIGN KEY (question_id) REFERENCES ballot_questions(id),
   FOREIGN KEY (user_id) REFERENCES users(id),
   FOREIGN KEY (book_id) REFERENCES books(id),
