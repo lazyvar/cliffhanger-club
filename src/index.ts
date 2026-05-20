@@ -148,19 +148,30 @@ app.get('/books', requireAuth(), async (c) => {
     </div>
 
     <div class="books-list">
-      ${books.map(book => `
-        <div class="book-card-wrapper">
-          <a href="/books/${book.id}" class="book-card">
-            <div class="book-info">
+      ${books.map((book, i) => {
+        const orderNum = books.length - i;
+        return `
+        <div class="book-row">
+          <a href="/books/${book.id}" class="book-row-main">
+            <div class="book-row-number" aria-label="Book number ${orderNum}">
+              <span class="book-row-number-prefix">№</span>
+              <span class="book-row-number-value">${String(orderNum).padStart(2, '0')}</span>
+            </div>
+            <div class="book-row-info">
               <div class="book-title">${book.title}</div>
               <div class="book-author">${book.author}</div>
             </div>
           </a>
-          <a href="/profile/${book.added_by_name.toLowerCase()}" class="book-picker">
-            <img src="${book.added_by_avatar}" alt="${book.added_by_name}" class="book-picker-avatar">
+          <a href="/profile/${book.added_by_name.toLowerCase()}" class="book-row-picker">
+            <img src="${book.added_by_avatar}" alt="${book.added_by_name}" class="book-row-picker-avatar">
+            <div class="book-row-picker-meta">
+              <span class="book-row-picker-label">picked by</span>
+              <span class="book-row-picker-name">${book.added_by_name}</span>
+            </div>
           </a>
         </div>
-      `).join('')}
+      `;
+      }).join('')}
     </div>
   </div>
 </body>
@@ -219,13 +230,20 @@ app.get('/books/:id', requireAuth(), async (c) => {
     <a href="/books" class="back-link">← Back to Books</a>
 
     <div class="book-detail">
-      <h1 class="book-detail-title">${book.title}</h1>
-      <p class="book-detail-author">by ${book.author}</p>
+      <div class="book-detail-cover">
+        ${book.cover_url
+          ? `<img src="${book.cover_url}" alt="Cover of ${book.title}" class="book-detail-cover-img" loading="lazy">`
+          : `<div class="book-detail-cover-placeholder" aria-hidden="true">${book.title.charAt(0)}</div>`}
+      </div>
+      <div class="book-detail-meta">
+        <h1 class="book-detail-title">${book.title}</h1>
+        <p class="book-detail-author">by ${book.author}</p>
 
-      <a href="/profile/${book.added_by_name.toLowerCase()}" class="book-detail-picker">
-        <img src="${book.added_by_avatar}" alt="${book.added_by_name}" class="book-detail-avatar">
-        <span>Picked by ${book.added_by_name}</span>
-      </a>
+        <a href="/profile/${book.added_by_name.toLowerCase()}" class="book-detail-picker">
+          <img src="${book.added_by_avatar}" alt="${book.added_by_name}" class="book-detail-avatar">
+          <span>Picked by ${book.added_by_name}</span>
+        </a>
+      </div>
     </div>
 
     <div class="book-ratings">

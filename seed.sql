@@ -18,16 +18,17 @@ INSERT INTO questions (question_text, question_type, options) VALUES
   ('Which book sparked the best discussion?', 'text', NULL);
 
 -- Books (added_by: erik=1, mack=2, haydn=3, will=4)
-INSERT INTO books (title, author, added_by, status) VALUES
-  ('We Were Eight Years in Power', 'Ta-Nehisi Coates', 3, 'completed'),
-  ('Lamb', 'Christopher Moore', 1, 'completed'),
-  ('The Fisherman', 'John Langan', 4, 'completed'),
-  ('Solaris', 'Stanisław Lem', 2, 'completed'),
-  ('Notes from Underground', 'Fyodor Dostoevsky', 3, 'completed'),
-  ('Kitchen Confidential', 'Anthony Bourdain', 1, 'completed'),
-  ('The Brief and Frightening Reign of Phil', 'George Saunders', 4, 'completed'),
-  ('If on a Winter''s Night a Traveler', 'Italo Calvino', 2, 'completed'),
-  ('Wuthering Heights', 'Emily Brontë', 3, 'completed'),
-  ('There Is No Antimemetics Division', 'qntm', 1, 'completed'),
-  ('The Lathe of Heaven', 'Ursula K. Le Guin', 4, 'upcoming'),
-  ('Martyr!', 'Kaveh Akbar', 2, 'upcoming');
+-- Cover URLs sourced from OpenLibrary (https://covers.openlibrary.org/b/id/<id>-L.jpg)
+INSERT INTO books (title, author, cover_url, added_by, status) VALUES
+  ('We Were Eight Years in Power', 'Ta-Nehisi Coates', 'https://covers.openlibrary.org/b/id/12300344-L.jpg', 3, 'completed'),
+  ('Lamb', 'Christopher Moore', 'https://covers.openlibrary.org/b/id/237949-L.jpg', 1, 'completed'),
+  ('The Fisherman', 'John Langan', 'https://covers.openlibrary.org/b/id/7444961-L.jpg', 4, 'completed'),
+  ('Solaris', 'Stanisław Lem', 'https://covers.openlibrary.org/b/id/12313764-L.jpg', 2, 'completed'),
+  ('Notes from Underground', 'Fyodor Dostoevsky', 'https://covers.openlibrary.org/b/id/6908257-L.jpg', 3, 'completed'),
+  ('Kitchen Confidential', 'Anthony Bourdain', 'https://covers.openlibrary.org/b/id/843879-L.jpg', 1, 'completed'),
+  ('The Brief and Frightening Reign of Phil', 'George Saunders', 'https://covers.openlibrary.org/b/id/8335334-L.jpg', 4, 'completed'),
+  ('If on a Winter''s Night a Traveler', 'Italo Calvino', 'https://covers.openlibrary.org/b/id/12007967-L.jpg', 2, 'completed'),
+  ('Wuthering Heights', 'Emily Brontë', 'https://covers.openlibrary.org/b/id/12818862-L.jpg', 3, 'completed'),
+  ('There Is No Antimemetics Division', 'qntm', 'https://covers.openlibrary.org/b/id/11457905-L.jpg', 1, 'completed'),
+  ('The Lathe of Heaven', 'Ursula K. Le Guin', 'https://covers.openlibrary.org/b/id/26458-L.jpg', 4, 'upcoming'),
+  ('Martyr!', 'Kaveh Akbar', 'https://covers.openlibrary.org/b/id/14562207-L.jpg', 2, 'upcoming');

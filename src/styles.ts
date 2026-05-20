@@ -762,39 +762,93 @@ textarea {
 .books-list {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: 0.9rem;
 }
 
-.book-card-wrapper {
+/* --- Books list row (editorial card) --- */
+.book-row {
   display: flex;
-  align-items: center;
+  align-items: stretch;
   background: var(--bg-card);
   border-radius: var(--radius);
   border: 1px solid var(--border);
-  transition: border-color 0.15s ease;
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
 }
 
-.book-card-wrapper:hover {
+.book-row::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background: var(--accent);
+  opacity: 0;
+  transition: opacity 0.18s ease;
+}
+
+.book-row:hover {
   border-color: var(--primary);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow);
 }
 
-.book-card {
+.book-row:hover::before {
+  opacity: 1;
+}
+
+.book-row-main {
   display: flex;
   align-items: center;
-  flex-grow: 1;
-  padding: 1rem 1.25rem;
+  gap: 1.25rem;
+  padding: 1.25rem 1.25rem 1.25rem 1.4rem;
   text-decoration: none;
-}
-
-.book-info {
+  color: inherit;
   flex-grow: 1;
+  min-width: 0;
 }
 
+.book-row-number {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-style: italic;
+  display: flex;
+  align-items: baseline;
+  gap: 0.1rem;
+  color: var(--primary);
+  flex-shrink: 0;
+  min-width: 74px;
+  line-height: 1;
+}
+
+.book-row-number-prefix {
+  font-size: 1.05rem;
+  color: var(--accent);
+  font-weight: 400;
+  align-self: flex-start;
+  margin-top: 0.1rem;
+}
+
+.book-row-number-value {
+  font-size: 2.6rem;
+  font-weight: 400;
+  letter-spacing: -0.02em;
+  font-variant-numeric: oldstyle-nums;
+}
+
+.book-row-info {
+  flex-grow: 1;
+  min-width: 0;
+}
+
+/* book-title and book-author defined once, used here + in profile */
 .book-title {
   font-weight: 600;
-  font-size: 1.05rem;
+  font-size: 1.1rem;
   margin-bottom: 0.2rem;
   color: var(--text);
+  line-height: 1.3;
 }
 
 .book-author {
@@ -802,29 +856,74 @@ textarea {
   font-size: 0.9rem;
 }
 
-.book-picker {
+.book-row-picker {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 1rem 1.4rem 1rem 1rem;
+  text-decoration: none;
+  color: inherit;
   flex-shrink: 0;
-  margin-left: 1rem;
+  position: relative;
 }
 
-.book-picker-avatar {
-  width: 40px;
-  height: 40px;
+.book-row-picker::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 20%;
+  bottom: 20%;
+  border-left: 1px dashed var(--border);
+}
+
+.book-row-picker-avatar {
+  width: 56px;
+  height: 56px;
   border-radius: 50%;
   object-fit: cover;
+  box-shadow: 0 0 0 2px var(--bg-card), 0 0 0 3px var(--border);
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
 }
 
-.book-picker {
-  padding: 1rem;
-  padding-left: 0;
+.book-row-picker:hover .book-row-picker-avatar {
+  transform: scale(1.05);
+  box-shadow: 0 0 0 2px var(--bg-card), 0 0 0 3px var(--accent);
 }
 
-.book-picker:hover .book-picker-avatar {
-  transform: scale(1.1);
+.book-row-picker-meta {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
 }
 
-.book-picker-avatar {
-  transition: transform 0.15s ease;
+.book-row-picker-label {
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--text-muted);
+  margin-bottom: 0.1rem;
+}
+
+.book-row-picker-name {
+  font-size: 0.98rem;
+  font-weight: 600;
+  color: var(--text);
+}
+
+/* Profile page reuses these standalone (no row wrapper, no picker) */
+.profile-section .book-card {
+  display: block;
+  background: var(--bg-card);
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  padding: 1rem 1.25rem;
+  text-decoration: none;
+  transition: border-color 0.15s ease, transform 0.15s ease;
+}
+
+.profile-section .book-card:hover {
+  border-color: var(--primary);
+  transform: translateY(-1px);
 }
 
 /* Book Detail */
@@ -841,10 +940,63 @@ textarea {
 }
 
 .book-detail {
+  display: flex;
+  gap: 1.75rem;
+  align-items: stretch;
   background: var(--bg-card);
   border-radius: var(--radius);
   padding: 2rem;
   border: 1px solid var(--border);
+}
+
+.book-detail-cover {
+  flex-shrink: 0;
+  width: 160px;
+  aspect-ratio: 2 / 3;
+}
+
+.book-detail-cover-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: calc(var(--radius) / 1.5);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  background: var(--bg);
+}
+
+.book-detail-cover-placeholder {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: calc(var(--radius) / 1.5);
+  background: linear-gradient(135deg, var(--bg) 0%, var(--border) 100%);
+  color: var(--text-muted);
+  font-size: 3rem;
+  font-weight: 700;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+
+.book-detail-meta {
+  flex-grow: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+@media (max-width: 600px) {
+  .book-detail {
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+  .book-detail-cover {
+    width: 140px;
+  }
+  .book-detail-picker {
+    justify-content: center;
+  }
 }
 
 .book-detail-title {
@@ -865,6 +1017,7 @@ textarea {
   align-items: center;
   gap: 0.75rem;
   padding-top: 1.5rem;
+  margin-top: auto;
   border-top: 1px solid var(--border);
   color: var(--text-muted);
   font-size: 0.95rem;
@@ -1320,5 +1473,61 @@ a.book-detail-picker:hover {
 
   .progress-text {
     font-size: 0.75rem;
+  }
+
+  /* Books list on phones */
+  .book-row-main {
+    gap: 0.85rem;
+    padding: 1rem 0.85rem 1rem 1rem;
+  }
+
+  .book-row-number {
+    min-width: 52px;
+  }
+
+  .book-row-number-value {
+    font-size: 2rem;
+  }
+
+  .book-row-number-prefix {
+    font-size: 0.85rem;
+  }
+
+  .book-title {
+    font-size: 1rem;
+  }
+
+  .book-author {
+    font-size: 0.82rem;
+  }
+
+  .book-row-picker {
+    gap: 0.55rem;
+    padding: 0.85rem 1rem 0.85rem 0.6rem;
+  }
+
+  .book-row-picker-avatar {
+    width: 48px;
+    height: 48px;
+  }
+
+  .book-row-picker-label {
+    font-size: 0.6rem;
+    letter-spacing: 0.08em;
+  }
+
+  .book-row-picker-name {
+    font-size: 0.85rem;
+  }
+}
+
+/* Very narrow phones: hide the picker text, keep avatar prominent */
+@media (max-width: 360px) {
+  .book-row-picker-meta {
+    display: none;
+  }
+
+  .book-row-picker {
+    padding-right: 0.85rem;
   }
 }`;
