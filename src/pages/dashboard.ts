@@ -25,7 +25,7 @@ export function dashboardPage({ user, isAdmin, wrappedUnlocked }: DashboardProps
       <a href="/" class="nav-link active">Home</a>
       <a href="/books" class="nav-link">Books</a>
       <a href="/wrapped" class="nav-link">Wrapped</a>
-      ${isAdmin ? '<a href="/admin" class="nav-link">Admin</a>' : ''}
+      ${isAdmin ? '<a href="/admin/wrapped" class="nav-link">Admin</a>' : ''}
       <div class="nav-user">
         <img src="${user.avatar_url}" alt="${user.display_name}" class="nav-avatar">
         <a href="/logout" class="nav-link">Logout</a>
@@ -56,7 +56,7 @@ export function dashboardPage({ user, isAdmin, wrappedUnlocked }: DashboardProps
 
       <a href="/wrapped" class="feature-card">
         <div class="feature-icon">🎬</div>
-        <div class="feature-title">2024 Wrapped</div>
+        <div class="feature-title">2026 Wrapped</div>
         <div class="feature-desc">${wrappedUnlocked ? 'The reveal is live — open on a laptop for the full effect.' : 'The group reveal will be unlocked when the club is ready.'}</div>
         <span class="feature-badge ${wrappedUnlocked ? '' : 'locked'}">${wrappedUnlocked ? 'Watch' : 'Coming Soon'}</span>
       </a>
@@ -65,7 +65,7 @@ export function dashboardPage({ user, isAdmin, wrappedUnlocked }: DashboardProps
       <a href="/admin/wrapped" class="feature-card">
         <div class="feature-icon">⚙️</div>
         <div class="feature-title">Wrapped Admin</div>
-        <div class="feature-desc">Manage the year, open the ballot, and unlock the reveal.</div>
+        <div class="feature-desc">Open the ballot and unlock the reveal.</div>
         <span class="feature-badge">Manage</span>
       </a>
       ` : ''}

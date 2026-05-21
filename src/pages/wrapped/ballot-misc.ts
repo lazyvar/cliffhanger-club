@@ -19,7 +19,7 @@ function shell(inner: string, user: User, isAdmin: boolean): string {
       <a href="/" class="nav-link">Home</a>
       <a href="/books" class="nav-link">Books</a>
       <a href="/wrapped" class="nav-link">Wrapped</a>
-      ${isAdmin ? '<a href="/admin" class="nav-link">Admin</a>' : ''}
+      ${isAdmin ? '<a href="/admin/wrapped" class="nav-link">Admin</a>' : ''}
       <div class="nav-user">
         <img src="${user.avatar_url}" alt="${user.display_name}" class="nav-avatar">
         <a href="/logout" class="nav-link">Logout</a>

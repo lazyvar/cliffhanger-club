@@ -42,6 +42,8 @@ export function ballotPage(state: BallotState): string {
     bottomNav = renderRatingsNav(numQuestions, allRated);
   }
 
+  const includeRatingsScript = !onQuestionScreen;
+
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -57,6 +59,7 @@ export function ballotPage(state: BallotState): string {
     ${content}
     ${bottomNav}
   </div>
+  ${includeRatingsScript ? ratingsScript() : ''}
 </body>
 </html>`;
 }
@@ -111,19 +114,18 @@ function renderRatings(books: EligibleBook[], ratingByBook: Map<number, number>)
   return `
     <div class="ballot-qmeta">Final step</div>
     <h1 class="ballot-qtitle">Rate this year's reads</h1>
-    <div class="ballot-qhint">— tap to rate, 1 to 5 stars —</div>
+    <div class="ballot-qhint">— tap to rate, 1 to 5 stars · saves as you go —</div>
     ${books.map(b => {
       const r = ratingByBook.get(b.id) ?? 0;
       return `
-        <div class="ballot-rating-card">
+        <div class="ballot-rating-card" data-book-id="${b.id}" data-initial-rating="${r}">
           <div class="rt">${escapeHtml(b.title)}</div>
           <div class="ra">${escapeHtml(b.author)}</div>
-          <form method="post" action="/wrapped/ballot/rating" class="ballot-stars">
-            <input type="hidden" name="book_id" value="${b.id}">
+          <div class="ballot-stars">
             ${[1,2,3,4,5].map(n => `
-              <button type="submit" name="rating" value="${n}" class="${n <= r ? 'on' : ''}" aria-label="Rate ${n}">★</button>
+              <button type="button" class="ballot-star ${n <= r ? 'on' : ''}" data-rating="${n}" aria-label="Rate ${n}">★</button>
             `).join('')}
-          </form>
+          </div>
         </div>
       `;
     }).join('')}
@@ -142,11 +144,53 @@ function renderQuestionNav(currentStep: number): string {
 
 function renderRatingsNav(numQuestions: number, allRated: boolean): string {
   return `
-    <form method="post" action="/wrapped/ballot/submit" class="ballot-nav">
+    <form method="post" action="/wrapped/ballot/submit" class="ballot-nav" id="ballot-submit-form">
       <a href="/wrapped/ballot?step=${numQuestions}" class="btn-back">←</a>
-      <button type="submit" class="btn-submit" ${allRated ? '' : 'disabled'}>${allRated ? 'Submit ballot ✓' : 'Rate all books to submit'}</button>
+      <button type="submit" class="btn-submit" id="ballot-submit-btn" ${allRated ? '' : 'disabled'}>${allRated ? 'Submit ballot ✓' : 'Rate all books to submit'}</button>
     </form>
   `;
+}
+
+function ratingsScript(): string {
+  return `<script>
+(function() {
+  var cards = Array.prototype.slice.call(document.querySelectorAll('.ballot-rating-card'));
+  var submitBtn = document.getElementById('ballot-submit-btn');
+  var rated = new Set();
+
+  cards.forEach(function(card) {
+    var bookId = card.dataset.bookId;
+    var initial = parseInt(card.dataset.initialRating || '0', 10);
+    if (initial > 0) rated.add(bookId);
+
+    var stars = Array.prototype.slice.call(card.querySelectorAll('.ballot-star'));
+    stars.forEach(function(star) {
+      star.addEventListener('click', function() {
+        var rating = parseInt(star.dataset.rating, 10);
+        stars.forEach(function(s) {
+          var n = parseInt(s.dataset.rating, 10);
+          s.classList.toggle('on', n <= rating);
+        });
+        rated.add(bookId);
+        refreshSubmit();
+        var fd = new FormData();
+        fd.append('book_id', bookId);
+        fd.append('rating', String(rating));
+        fetch('/wrapped/ballot/rating', { method: 'POST', body: fd, credentials: 'same-origin' })
+          .catch(function() { /* fire-and-forget; user can retry by tapping again */ });
+      });
+    });
+  });
+
+  function refreshSubmit() {
+    if (!submitBtn) return;
+    if (rated.size === cards.length) {
+      submitBtn.removeAttribute('disabled');
+      submitBtn.textContent = 'Submit ballot ✓';
+    }
+  }
+})();
+</script>`;
 }
 
 function escapeHtml(s: string): string {

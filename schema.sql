@@ -87,6 +87,5 @@ CREATE TABLE ballot_submissions (
 );
 
 -- Initial settings
-INSERT INTO settings (key, value) VALUES ('wrapped_year', '2024');
 INSERT INTO settings (key, value) VALUES ('ballot_open', 'false');
 INSERT INTO settings (key, value) VALUES ('reveal_unlocked', 'false');

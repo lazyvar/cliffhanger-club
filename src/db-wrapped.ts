@@ -2,23 +2,15 @@ import { Member } from './db';
 
 // ----- Setting keys -----
 
-export const SETTING_WRAPPED_YEAR = 'wrapped_year';
 export const SETTING_BALLOT_OPEN = 'ballot_open';
 export const SETTING_REVEAL_UNLOCKED = 'reveal_unlocked';
 
+export const WRAPPED_YEAR = 2026;
+
 // ----- Settings helpers -----
 
-export async function getWrappedYear(db: D1Database): Promise<number> {
-  const row = await db.prepare('SELECT value FROM settings WHERE key = ?')
-    .bind(SETTING_WRAPPED_YEAR).first<{ value: string }>();
-  return row ? parseInt(row.value, 10) : new Date().getFullYear();
-}
-
-export async function setWrappedYear(db: D1Database, year: number): Promise<void> {
-  await db.prepare(`
-    INSERT INTO settings (key, value) VALUES (?, ?)
-    ON CONFLICT(key) DO UPDATE SET value = excluded.value
-  `).bind(SETTING_WRAPPED_YEAR, String(year)).run();
+export async function getWrappedYear(_db: D1Database): Promise<number> {
+  return WRAPPED_YEAR;
 }
 
 export async function isBallotOpen(db: D1Database): Promise<boolean> {

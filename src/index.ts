@@ -28,12 +28,11 @@ import {
   getBallotQuestions, getEligibleBooks, getAllBallotMembers,
   getUserBallotAnswers, getUserRatingsForYear, hasSubmitted,
   getAllSubmissionStatus, upsertBallotAnswer, setUserBookRating, recordSubmission,
-  setWrappedYear, setBallotOpen, setRevealUnlocked,
+  setBallotOpen, setRevealUnlocked,
   getWrappedStats, getAllAnswersForYear, getRatingsLeaderboard,
 } from './db-wrapped';
 import { loginPage } from './pages/login';
 import { dashboardPage } from './pages/dashboard';
-import { adminPage } from './pages/admin';
 import { ballotPage } from './pages/wrapped/ballot';
 import { ballotClosedPage, ballotSubmittedPage, ballotEmptyPoolPage } from './pages/wrapped/ballot-misc';
 import { wrappedAdminPage } from './pages/wrapped/admin';
@@ -138,7 +137,7 @@ app.get('/books', requireAuth(), async (c) => {
       <a href="/" class="nav-link">Home</a>
       <a href="/books" class="nav-link active">Books</a>
       <a href="/wrapped" class="nav-link">Wrapped</a>
-      ${isAdmin ? '<a href="/admin" class="nav-link">Admin</a>' : ''}
+      ${isAdmin ? '<a href="/admin/wrapped" class="nav-link">Admin</a>' : ''}
       <div class="nav-user">
         <img src="${user.avatar_url}" alt="${user.display_name}" class="nav-avatar">
         <a href="/logout" class="nav-link">Logout</a>
@@ -232,7 +231,7 @@ app.get('/books/:id', requireAuth(), async (c) => {
       <a href="/" class="nav-link">Home</a>
       <a href="/books" class="nav-link active">Books</a>
       <a href="/wrapped" class="nav-link">Wrapped</a>
-      ${isAdmin ? '<a href="/admin" class="nav-link">Admin</a>' : ''}
+      ${isAdmin ? '<a href="/admin/wrapped" class="nav-link">Admin</a>' : ''}
       <div class="nav-user">
         <img src="${user.avatar_url}" alt="${user.display_name}" class="nav-avatar">
         <a href="/logout" class="nav-link">Logout</a>
@@ -362,7 +361,7 @@ app.get('/profile/:username', requireAuth(), async (c) => {
       <a href="/" class="nav-link">Home</a>
       <a href="/books" class="nav-link">Books</a>
       <a href="/wrapped" class="nav-link">Wrapped</a>
-      ${isAdmin ? '<a href="/admin" class="nav-link">Admin</a>' : ''}
+      ${isAdmin ? '<a href="/admin/wrapped" class="nav-link">Admin</a>' : ''}
       <div class="nav-user">
         <img src="${user.avatar_url}" alt="${user.display_name}" class="nav-avatar">
         <a href="/logout" class="nav-link">Logout</a>
@@ -399,11 +398,8 @@ app.get('/profile/:username', requireAuth(), async (c) => {
 </html>`);
 });
 
-// Admin page (requires admin)
-app.get('/admin', requireAuth(), requireAdmin(), async (c) => {
-  const user = c.get('user')!;
-  return c.html(adminPage(user));
-});
+// Admin redirects to the single admin surface
+app.get('/admin', requireAuth(), requireAdmin(), (c) => c.redirect('/admin/wrapped'));
 
 // ----- Wrapped (placeholder; filled in by later tasks) -----
 
@@ -513,14 +509,16 @@ app.post('/wrapped/ballot/answer', requireAuth(), async (c) => {
   const nextStep = q.position + 1;
   return c.redirect(`/wrapped/ballot?step=${nextStep}`);
 });
+// Save a single rating from the ballot's JS-driven ratings screen.
+// Fire-and-forget: returns 204 instead of redirecting so the page doesn't reload.
 app.post('/wrapped/ballot/rating', requireAuth(), async (c) => {
   const user = c.get('user')!;
   const year = await getWrappedYear(c.env.DB);
   const open = await isBallotOpen(c.env.DB);
-  if (!open) return c.redirect('/wrapped/ballot');
+  if (!open) return c.body(null, 409);
 
   if (await hasSubmitted(c.env.DB, year, user.id)) {
-    return c.redirect('/wrapped/ballot');
+    return c.body(null, 409);
   }
 
   const body = await c.req.parseBody();
@@ -534,9 +532,7 @@ app.post('/wrapped/ballot/rating', requireAuth(), async (c) => {
   if (!eligibleBooks.some(b => b.id === bookId)) return c.text('Invalid book', 400);
 
   await setUserBookRating(c.env.DB, bookId, user.id, rating);
-
-  const questions = await getBallotQuestions(c.env.DB, year);
-  return c.redirect(`/wrapped/ballot?step=${questions.length + 1}`);
+  return c.body(null, 204);
 });
 app.post('/wrapped/ballot/submit', requireAuth(), async (c) => {
   const user = c.get('user')!;
@@ -579,15 +575,6 @@ app.get('/admin/wrapped', requireAuth(), requireAdmin(), async (c) => {
   ]);
   const status = await getAllSubmissionStatus(c.env.DB, year);
   return c.html(wrappedAdminPage(user, year, ballotOpen, revealUnlocked, status));
-});
-
-app.post('/admin/wrapped/year', requireAuth(), requireAdmin(), async (c) => {
-  const body = await c.req.parseBody();
-  const year = parseInt(String(body.year ?? ''), 10);
-  if (Number.isFinite(year) && year >= 2020 && year <= 2100) {
-    await setWrappedYear(c.env.DB, year);
-  }
-  return c.redirect('/admin/wrapped');
 });
 
 app.post('/admin/wrapped/ballot-open', requireAuth(), requireAdmin(), async (c) => {

@@ -28,7 +28,7 @@ export function wrappedAdminPage(
       <a href="/" class="nav-link">Home</a>
       <a href="/books" class="nav-link">Books</a>
       <a href="/wrapped" class="nav-link">Wrapped</a>
-      <a href="/admin" class="nav-link active">Admin</a>
+      <a href="/admin/wrapped" class="nav-link active">Admin</a>
       <div class="nav-user">
         <img src="${user.avatar_url}" alt="${user.display_name}" class="nav-avatar">
         <a href="/logout" class="nav-link">Logout</a>
@@ -43,14 +43,6 @@ export function wrappedAdminPage(
     </div>
 
     <div class="wrapped-admin-grid">
-
-      <div class="wrapped-admin-card">
-        <h3>Year</h3>
-        <form method="post" action="/admin/wrapped/year">
-          <input type="number" name="year" value="${year}" min="2020" max="2100" required>
-          <button type="submit" class="btn btn-primary">Set year</button>
-        </form>
-      </div>
 
       <div class="wrapped-admin-card">
         <h3>Ballot</h3>

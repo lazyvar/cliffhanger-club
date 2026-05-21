@@ -312,14 +312,15 @@ function renderSlides(d: PresentationData): string[] {
     slides.push(shortTextSlide(q, d.answers, d.members));
   }
 
+  // Finale: Book of the Year (highest average rating) — comes before the leaderboard
+  // so the leaderboard plays as "and here's the full ranking" rather than the climax.
+  if (d.leaderboard.length > 0 && d.leaderboard[0].num_ratings > 0) {
+    slides.push(finaleSlide(d.leaderboard, d.members));
+  }
+
   // Leaderboard (only if anyone rated anything)
   if (d.leaderboard.some(e => e.num_ratings > 0)) {
     slides.push(leaderboardSlide(d.leaderboard));
-  }
-
-  // Finale: Book of the Year (highest average rating)
-  if (d.leaderboard.length > 0 && d.leaderboard[0].num_ratings > 0) {
-    slides.push(finaleSlide(d.leaderboard, d.members));
   }
 
   // Outro
@@ -373,7 +374,7 @@ export function presentationLockedPage(user: User, isAdmin: boolean): string {
       <a href="/" class="nav-link">Home</a>
       <a href="/books" class="nav-link">Books</a>
       <a href="/wrapped" class="nav-link active">Wrapped</a>
-      ${isAdmin ? '<a href="/admin" class="nav-link">Admin</a>' : ''}
+      ${isAdmin ? '<a href="/admin/wrapped" class="nav-link">Admin</a>' : ''}
       <div class="nav-user">
         <img src="${user.avatar_url}" alt="${user.display_name}" class="nav-avatar">
         <a href="/logout" class="nav-link">Logout</a>
