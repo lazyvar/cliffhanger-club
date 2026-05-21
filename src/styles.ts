@@ -1,4 +1,6 @@
-export const styles = `/* CSS Variables */
+import { wrappedStyles } from './styles-wrapped';
+
+const baseStyles = `/* CSS Variables */
 :root {
   --bg-dark: #F6F5F1;
   --bg-card: #ffffff;
@@ -1694,3 +1696,5 @@ textarea {
     padding-left: 0.85rem;
   }
 }`;
+
+export const styles = baseStyles + wrappedStyles;
