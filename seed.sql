@@ -22,8 +22,8 @@ INSERT INTO books (title, author, cover_url, added_by, status, read_date, year_p
   ('If on a Winter''s Night a Traveler', 'Italo Calvino', '/images/covers/if-on-a-winters-night-a-traveler.jpg', 2, 'completed', '2026-08-15', 1979),
   ('Wuthering Heights', 'Emily Brontë', '/images/covers/wuthering-heights.jpg', 3, 'completed', '2026-09-15', 1847),
   ('There Is No Antimemetics Division', 'qntm', '/images/covers/there-is-no-antimemetics-division.jpg', 1, 'completed', '2026-10-15', 2021),
-  ('The Lathe of Heaven', 'Ursula K. Le Guin', '/images/covers/the-lathe-of-heaven.jpg', 4, 'upcoming', NULL, 1971),
-  ('Martyr!', 'Kaveh Akbar', '/images/covers/martyr.jpg', 2, 'upcoming', NULL, 2024);
+  ('The Lathe of Heaven', 'Ursula K. Le Guin', '/images/covers/the-lathe-of-heaven.jpg', 4, 'completed', '2026-11-15', 1971),
+  ('Martyr!', 'Kaveh Akbar', '/images/covers/martyr.jpg', 2, 'completed', '2026-12-15', 2024);
 
 -- 2026 ballot questions in deck order
 -- Positions 1-9 are book_pick, 10-11 member_pick, 12-13 short_text
