@@ -100,9 +100,16 @@ No 01. Their `read_date` is left NULL so they do not enter the 2026 Wrapped
 
 The 12 existing books are backfilled to `era_id = 2` (Pre-Riley Era).
 
-`cover_url` for the new books: reuse existing covers under
-`public/images/covers/` if present; otherwise leave NULL and the existing
-placeholder (first letter of title) renders.
+`cover_url` for the new books (covers downloaded into `public/images/covers/`,
+~2:3 JPEGs like the existing ones — Open Library for the first three, the
+user-supplied Amazon image for Lightbreakers):
+
+| id | cover_url |
+|----|-----------|
+| 13 | `/images/covers/the-way-of-kings.jpg` |
+| 14 | `/images/covers/glorious-exploits.jpg` |
+| 15 | `/images/covers/fahrenheit-451.jpg` |
+| 16 | `/images/covers/lightbreakers.jpg` |
 
 ## Book list display (`/books`)
 
