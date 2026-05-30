@@ -3,6 +3,7 @@ import { Member } from './db';
 // ----- Setting keys -----
 
 export const SETTING_BALLOT_OPEN = 'ballot_open';
+export const SETTING_BALLOT_LOCKED = 'ballot_locked';
 export const SETTING_REVEAL_UNLOCKED = 'reveal_unlocked';
 
 export const WRAPPED_YEAR = 2026;
@@ -16,6 +17,12 @@ export async function getWrappedYear(_db: D1Database): Promise<number> {
 export async function isBallotOpen(db: D1Database): Promise<boolean> {
   const row = await db.prepare('SELECT value FROM settings WHERE key = ?')
     .bind(SETTING_BALLOT_OPEN).first<{ value: string }>();
+  return row?.value === 'true';
+}
+
+export async function isBallotLocked(db: D1Database): Promise<boolean> {
+  const row = await db.prepare('SELECT value FROM settings WHERE key = ?')
+    .bind(SETTING_BALLOT_LOCKED).first<{ value: string }>();
   return row?.value === 'true';
 }
 
@@ -66,10 +73,20 @@ export interface BallotMember extends Member {
   id: number;
 }
 
-export async function getAllBallotMembers(db: D1Database): Promise<BallotMember[]> {
-  const result = await db.prepare(
-    'SELECT id, username, display_name, avatar_url FROM users ORDER BY display_name'
-  ).all<BallotMember>();
+export async function getAllBallotMembers(db: D1Database, year: number): Promise<BallotMember[]> {
+  // Scope to members who had joined by this wrapped year: cap at the highest era
+  // ordinal among the year's completed books. NULL era_joined = founding member
+  // (ordinal 1). No completed books for the year → cap 999 (include everyone).
+  const result = await db.prepare(`
+    SELECT id, username, display_name, avatar_url
+    FROM users
+    WHERE COALESCE(era_joined, 1) <= (
+      SELECT COALESCE(MAX(e.ordinal), 999)
+      FROM books b JOIN eras e ON e.id = b.era_id
+      WHERE b.status = 'completed' AND b.read_date LIKE ? || '-%'
+    )
+    ORDER BY display_name
+  `).bind(String(year)).all<BallotMember>();
   return result.results ?? [];
 }
 
@@ -185,13 +202,19 @@ export interface SubmissionStatus {
 }
 
 export async function getAllSubmissionStatus(db: D1Database, year: number): Promise<SubmissionStatus[]> {
+  // Same era scoping as getAllBallotMembers: only members who'd joined by this year.
   const result = await db.prepare(`
     SELECT u.id AS user_id, u.username, u.display_name, u.avatar_url,
            CASE WHEN s.user_id IS NULL THEN 0 ELSE 1 END AS submitted_int
     FROM users u
     LEFT JOIN ballot_submissions s ON s.user_id = u.id AND s.year = ?
+    WHERE COALESCE(u.era_joined, 1) <= (
+      SELECT COALESCE(MAX(e.ordinal), 999)
+      FROM books b JOIN eras e ON e.id = b.era_id
+      WHERE b.status = 'completed' AND b.read_date LIKE ? || '-%'
+    )
     ORDER BY u.display_name
-  `).bind(year).all<{ user_id: number; username: string; display_name: string; avatar_url: string; submitted_int: number }>();
+  `).bind(year, String(year)).all<{ user_id: number; username: string; display_name: string; avatar_url: string; submitted_int: number }>();
   return (result.results ?? []).map(r => ({
     user_id: r.user_id,
     username: r.username,

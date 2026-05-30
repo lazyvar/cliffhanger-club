@@ -4,7 +4,15 @@ CREATE TABLE users (
   username TEXT UNIQUE NOT NULL,
   password_hash TEXT NOT NULL,
   display_name TEXT NOT NULL,
-  avatar_url TEXT DEFAULT '/avatars/default.jpg'
+  avatar_url TEXT DEFAULT '/avatars/default.jpg',
+  era_joined INTEGER
+);
+
+-- Reading eras (membership periods). ordinal 1 = oldest.
+CREATE TABLE eras (
+  id INTEGER PRIMARY KEY,
+  name TEXT NOT NULL,
+  ordinal INTEGER NOT NULL UNIQUE
 );
 
 -- Sessions table
@@ -32,6 +40,7 @@ CREATE TABLE books (
   year_published INTEGER,
   status TEXT DEFAULT 'upcoming', -- upcoming, reading, completed
   created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+  era_id INTEGER REFERENCES eras(id),
   FOREIGN KEY (added_by) REFERENCES users(id)
 );
 
@@ -89,3 +98,4 @@ CREATE TABLE ballot_submissions (
 -- Initial settings
 INSERT INTO settings (key, value) VALUES ('ballot_open', 'false');
 INSERT INTO settings (key, value) VALUES ('reveal_unlocked', 'false');
+INSERT INTO settings (key, value) VALUES ('ballot_locked', 'true');

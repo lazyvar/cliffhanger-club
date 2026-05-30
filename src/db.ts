@@ -22,20 +22,25 @@ export interface Book {
   read_date: string | null;
   status: string;
   created_at: string;
+  era_id: number | null;
 }
 
 export interface BookWithUser extends Book {
   added_by_name: string;
   added_by_avatar: string;
+  era_name: string | null;
+  era_ordinal: number | null;
 }
 
 // Get all books
 export async function getBooks(db: D1Database): Promise<BookWithUser[]> {
   const result = await db.prepare(`
-    SELECT b.*, u.display_name as added_by_name, u.avatar_url as added_by_avatar
+    SELECT b.*, u.display_name as added_by_name, u.avatar_url as added_by_avatar,
+           e.name as era_name, e.ordinal as era_ordinal
     FROM books b
     JOIN users u ON u.id = b.added_by
-    ORDER BY b.id DESC
+    LEFT JOIN eras e ON e.id = b.era_id
+    ORDER BY e.ordinal DESC, b.id DESC
   `).all<BookWithUser>();
   return result.results || [];
 }
@@ -43,21 +48,31 @@ export async function getBooks(db: D1Database): Promise<BookWithUser[]> {
 // Get single book by ID
 export async function getBookById(db: D1Database, id: number): Promise<BookWithUser | null> {
   const result = await db.prepare(`
-    SELECT b.*, u.display_name as added_by_name, u.avatar_url as added_by_avatar
+    SELECT b.*, u.display_name as added_by_name, u.avatar_url as added_by_avatar,
+           e.name as era_name, e.ordinal as era_ordinal
     FROM books b
     JOIN users u ON u.id = b.added_by
+    LEFT JOIN eras e ON e.id = b.era_id
     WHERE b.id = ?
   `).bind(id).first<BookWithUser>();
   return result || null;
 }
 
-// Get the catalog order number for a book (1 = oldest, N = newest).
-// Matches the `books.length - i` numbering used by the books list, since
-// getBooks orders by id DESC.
+// Catalog number = position among completed books in chronological
+// (era ordinal, id) order; 1 = oldest. Non-completed books return 0.
 export async function getBookOrderNumber(db: D1Database, bookId: number): Promise<number> {
+  const target = await db.prepare(`
+    SELECT b.status, b.id, COALESCE(e.ordinal, 0) AS ord
+    FROM books b LEFT JOIN eras e ON e.id = b.era_id
+    WHERE b.id = ?
+  `).bind(bookId).first<{ status: string; id: number; ord: number }>();
+  if (!target || target.status !== 'completed') return 0;
   const row = await db.prepare(`
-    SELECT COUNT(*) AS n FROM books WHERE id <= ?
-  `).bind(bookId).first<{ n: number }>();
+    SELECT COUNT(*) AS n
+    FROM books b LEFT JOIN eras e ON e.id = b.era_id
+    WHERE b.status = 'completed'
+      AND ( COALESCE(e.ordinal, 0) < ? OR (COALESCE(e.ordinal, 0) = ? AND b.id <= ?) )
+  `).bind(target.ord, target.ord, target.id).first<{ n: number }>();
   return row?.n ?? 0;
 }
 
@@ -89,15 +104,31 @@ export interface MemberRating {
   rating: number | null;
 }
 
-// Get one rating row per member for a given book (null rating if they haven't rated yet)
+// Members who read this book (era_joined <= book's era ordinal), each with their
+// rating (null if unrated). Drives the verdicts UI so non-readers never appear.
 export async function getRatingsForBook(db: D1Database, bookId: number): Promise<MemberRating[]> {
   const result = await db.prepare(`
     SELECT u.id as user_id, u.username, u.display_name, u.avatar_url, r.rating
-    FROM users u
-    LEFT JOIN book_ratings r ON r.user_id = u.id AND r.book_id = ?
+    FROM books bk
+    JOIN eras e ON e.id = bk.era_id
+    JOIN users u ON u.era_joined <= e.ordinal
+    LEFT JOIN book_ratings r ON r.user_id = u.id AND r.book_id = bk.id
+    WHERE bk.id = ?
     ORDER BY u.display_name
   `).bind(bookId).all<MemberRating>();
   return result.results || [];
+}
+
+// True if the user had joined by the time of this book's era (i.e. read it).
+export async function isUserInBookEra(db: D1Database, bookId: number, userId: number): Promise<boolean> {
+  const row = await db.prepare(`
+    SELECT 1 AS ok
+    FROM books bk
+    JOIN eras e ON e.id = bk.era_id
+    JOIN users u ON u.id = ?
+    WHERE bk.id = ? AND u.era_joined <= e.ordinal
+  `).bind(userId, bookId).first<{ ok: number }>();
+  return !!row;
 }
 
 // Upsert a user's rating for a book

@@ -767,6 +767,35 @@ textarea {
   gap: 0.9rem;
 }
 
+/* Era section divider in the books list — centered letterpress title */
+.books-era-divider {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 0.75rem;
+  margin: 1.4rem 0 0.4rem;
+  color: var(--primary);
+}
+.books-era-divider::before,
+.books-era-divider::after {
+  content: '';
+  height: 1px;
+  flex: 1;
+  max-width: 80px;
+  background: var(--border);
+}
+.books-era-divider span {
+  font-family: var(--font-serif, Georgia, serif);
+  font-size: 0.95rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  font-weight: 700;
+}
+.books-era-divider:first-child {
+  margin-top: 0;
+}
+
 /* --- Books list: library checkout card --- */
 .book-row {
   display: flex;
@@ -803,6 +832,22 @@ textarea {
   border-color: var(--primary);
   transform: translateY(-3px);
   box-shadow: 0 1px 0 rgba(91, 70, 54, 0.06), 0 12px 28px -10px rgba(91, 70, 54, 0.28);
+}
+
+/* Upcoming "next read" row — distinguish from completed numbered cards */
+.book-row--next {
+  border-style: dashed;
+  background: #fbf7ee;
+}
+.book-row-stamp-next {
+  font-family: var(--font-serif, Georgia, serif);
+  font-size: 0.72rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  font-weight: 700;
+  color: var(--primary);
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
 }
 
 /* Stamped serial number — like an ink rubber stamp on the card */

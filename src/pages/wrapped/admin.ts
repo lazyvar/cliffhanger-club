@@ -7,6 +7,7 @@ export function wrappedAdminPage(
   ballotOpen: boolean,
   revealUnlocked: boolean,
   status: SubmissionStatus[],
+  ballotLocked: boolean,
 ): string {
   const submittedCount = status.filter(s => s.submitted).length;
 
@@ -46,13 +47,15 @@ export function wrappedAdminPage(
 
       <div class="wrapped-admin-card">
         <h3>Ballot</h3>
-        <p>${ballotOpen ? '🟢 Open — members can fill out.' : '🔴 Closed — members see "not open yet".'}</p>
+        ${ballotLocked
+          ? `<p>📦 Archived — ${year} Wrapped is finished. The ballot is permanently closed; results stay viewable to everyone.</p>`
+          : `<p>${ballotOpen ? '🟢 Open — members can fill out.' : '🔴 Closed — members see "not open yet".'}</p>
         <form method="post" action="/admin/wrapped/ballot-open">
           <input type="hidden" name="open" value="${ballotOpen ? 'false' : 'true'}">
           <button type="submit" class="btn ${ballotOpen ? 'btn-danger' : 'btn-success'}">
             ${ballotOpen ? 'Close ballot' : 'Open ballot'}
           </button>
-        </form>
+        </form>`}
       </div>
 
       <div class="wrapped-admin-card">
