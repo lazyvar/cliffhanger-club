@@ -230,7 +230,7 @@ app.get('/books/:id', requireAuth(), async (c) => {
   const stars = (filled: number) =>
     [1, 2, 3, 4, 5].map(n => `<span class="star ${n <= filled ? 'on' : 'off'}">★</span>`).join('');
 
-  const orderLabel = `No ${String(orderNumber).padStart(2, '0')}`;
+  const orderLabel = orderNumber > 0 ? `No ${String(orderNumber).padStart(2, '0')}` : 'Next read';
   const others = ratings.filter(r => r.user_id !== user.id);
 
   return c.html(`<!DOCTYPE html>
