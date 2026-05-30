@@ -178,6 +178,43 @@ body {
   transform: scale(0.98);
 }
 
+/* Login: club circle — club logo centered, members evenly ringed around it */
+.member-circle {
+  position: relative;
+  width: min(88vw, 440px);
+  height: min(88vw, 440px);
+  margin: 0.5rem auto 0;
+}
+.member-circle-logo {
+  position: absolute;
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  width: 26%;
+  height: auto;
+  object-fit: contain;
+}
+.member-circle .member-slot {
+  position: absolute;
+  width: 27%;
+  transform: translate(-50%, -50%);
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+  line-height: 0;
+}
+.member-circle .member-avatar {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.15s ease;
+}
+.member-circle .member-slot:hover .member-avatar { transform: scale(1.07); }
+.member-circle .member-slot:active .member-avatar { transform: scale(0.97); }
+
 /* Password Modal */
 .modal-overlay {
   position: fixed;

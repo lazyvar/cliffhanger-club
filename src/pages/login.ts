@@ -7,6 +7,18 @@ interface Member {
 export function loginPage(members: Member[], error?: string, selectedUser?: string): string {
   const selectedMember = selectedUser ? members.find(m => m.username === selectedUser) : null;
 
+  // Lay the members out evenly around a circle (first one at the top), with the
+  // club logo in the center. Works for any member count.
+  const ringSlots = members.map((member, i) => {
+    const angle = (-90 + i * (360 / members.length)) * Math.PI / 180;
+    const left = (50 + 36 * Math.cos(angle)).toFixed(2);
+    const top = (50 + 36 * Math.sin(angle)).toFixed(2);
+    return `
+        <button type="button" class="member-slot" style="left:${left}%;top:${top}%" onclick="selectMember('${member.username}')" aria-label="${member.display_name}">
+          <img src="${member.avatar_url}" alt="${member.display_name}" class="member-avatar">
+        </button>`;
+  }).join('');
+
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -36,10 +48,9 @@ export function loginPage(members: Member[], error?: string, selectedUser?: stri
       <h1 class="login-title">Cliffhanger Club</h1>
     </div>
 
-    <div class="member-grid">
-      ${members.map(member => `
-        <img src="${member.avatar_url}" alt="${member.display_name}" class="member-avatar" onclick="selectMember('${member.username}')">
-      `).join('')}
+    <div class="member-circle">
+      <img src="/images/logo.png" alt="Cliffhanger Club" class="member-circle-logo">
+      ${ringSlots}
     </div>
   </div>
 
