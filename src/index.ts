@@ -21,6 +21,7 @@ import {
   getRatingsForBook,
   setBookRating,
   clearBookRating,
+  isUserInBookEra,
 } from './db';
 import {
   isRevealUnlocked,
@@ -30,6 +31,7 @@ import {
   getAllSubmissionStatus, upsertBallotAnswer, setUserBookRating, recordSubmission,
   setBallotOpen, setRevealUnlocked,
   getWrappedStats, getAllAnswersForYear, getRatingsLeaderboard,
+  isBallotLocked,
 } from './db-wrapped';
 import { loginPage } from './pages/login';
 import { dashboardPage } from './pages/dashboard';
@@ -119,6 +121,15 @@ app.get('/books', requireAuth(), async (c) => {
   const isAdmin = user.username === 'mack';
   const books = await getBooks(c.env.DB);
 
+  const completedCount = books.filter(b => b.status === 'completed').length;
+  // Number completed books oldest→newest (No 01 = oldest). getBooks is ordered
+  // era.ordinal DESC, id DESC, so iterating in reverse gives ascending chrono.
+  const orderByBookId = new Map<number, number>();
+  let n = 0;
+  for (let i = books.length - 1; i >= 0; i--) {
+    if (books[i].status === 'completed') { n += 1; orderByBookId.set(books[i].id, n); }
+  }
+
   return c.html(`<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -148,17 +159,26 @@ app.get('/books', requireAuth(), async (c) => {
   <div class="container">
     <div class="page-header">
       <h1>Our Books</h1>
-      <p>${books.length} books read together</p>
+      <p>${completedCount} books read together</p>
     </div>
 
     <div class="books-list">
       ${books.map((book, i) => {
-        const orderNum = books.length - i;
+        const prev = books[i - 1];
+        const showDivider = i === 0 || (prev && prev.era_ordinal !== book.era_ordinal);
+        const divider = showDivider && book.era_name
+          ? `<div class="books-era-divider"><span>${book.era_name}</span></div>`
+          : '';
+        const orderNum = orderByBookId.get(book.id);
+        const isNext = book.status !== 'completed';
         return `
-        <article class="book-row">
+        ${divider}
+        <article class="book-row${isNext ? ' book-row--next' : ''}">
           <div class="book-row-stamp" aria-hidden="true">
-            <span class="book-row-stamp-no">N<sup>o</sup></span>
-            <span class="book-row-stamp-num">${String(orderNum).padStart(2, '0')}</span>
+            ${isNext
+              ? `<span class="book-row-stamp-next">Next</span>`
+              : `<span class="book-row-stamp-no">N<sup>o</sup></span>
+                 <span class="book-row-stamp-num">${String(orderNum ?? 0).padStart(2, '0')}</span>`}
           </div>
           <a href="/books/${book.id}" class="book-row-main" aria-label="${book.title} by ${book.author}">
             <div class="book-row-cover">
@@ -321,6 +341,11 @@ app.post('/books/:id/rating', requireAuth(), async (c) => {
   const body = await c.req.parseBody();
   const rating = parseInt(String(body.rating ?? ''));
 
+  // Only members who read the book (its era) may rate it.
+  if (!(await isUserInBookEra(c.env.DB, bookId, user.id))) {
+    return c.redirect(`/books/${bookId}`);
+  }
+
   if (Number.isInteger(rating) && rating >= 1 && rating <= 5) {
     await setBookRating(c.env.DB, bookId, user.id, rating);
   } else if (rating === 0) {
@@ -414,7 +439,7 @@ app.get('/wrapped', requireAuth(), async (c) => {
     getWrappedStats(c.env.DB, year),
     getBallotQuestions(c.env.DB, year),
     getAllAnswersForYear(c.env.DB, year),
-    getAllBallotMembers(c.env.DB),
+    getAllBallotMembers(c.env.DB, year),
     getRatingsLeaderboard(c.env.DB, year),
   ]);
 
@@ -440,7 +465,7 @@ app.get('/wrapped/ballot', requireAuth(), async (c) => {
   const [questions, eligibleBooks, members, answers, ratings] = await Promise.all([
     getBallotQuestions(c.env.DB, year),
     getEligibleBooks(c.env.DB, year),
-    getAllBallotMembers(c.env.DB),
+    getAllBallotMembers(c.env.DB, year),
     getUserBallotAnswers(c.env.DB, year, user.id),
     getUserRatingsForYear(c.env.DB, year, user.id),
   ]);
@@ -568,16 +593,20 @@ app.post('/wrapped/ballot/submit', requireAuth(), async (c) => {
 });
 app.get('/admin/wrapped', requireAuth(), requireAdmin(), async (c) => {
   const user = c.get('user')!;
-  const [year, ballotOpen, revealUnlocked] = await Promise.all([
+  const [year, ballotOpen, revealUnlocked, ballotLocked] = await Promise.all([
     getWrappedYear(c.env.DB),
     isBallotOpen(c.env.DB),
     isRevealUnlocked(c.env.DB),
+    isBallotLocked(c.env.DB),
   ]);
   const status = await getAllSubmissionStatus(c.env.DB, year);
-  return c.html(wrappedAdminPage(user, year, ballotOpen, revealUnlocked, status));
+  return c.html(wrappedAdminPage(user, year, ballotOpen, revealUnlocked, status, ballotLocked));
 });
 
 app.post('/admin/wrapped/ballot-open', requireAuth(), requireAdmin(), async (c) => {
+  if (await isBallotLocked(c.env.DB)) {
+    return c.redirect('/admin/wrapped');
+  }
   const body = await c.req.parseBody();
   await setBallotOpen(c.env.DB, String(body.open ?? '') === 'true');
   return c.redirect('/admin/wrapped');
