@@ -130,6 +130,9 @@ body {
 .login-header {
   text-align: center;
   margin-bottom: 2rem;
+  position: relative;
+  z-index: 2;
+  pointer-events: none;
 }
 
 .login-logo {
@@ -180,28 +183,26 @@ body {
 
 /* Login: club circle — club logo centered, members evenly ringed around it */
 .member-circle {
-  position: relative;
-  width: min(88vw, 440px);
-  height: min(88vw, 440px);
-  margin: 0.5rem auto 0;
-}
-.member-circle-logo {
-  position: absolute;
-  top: 50%; left: 50%;
-  transform: translate(-50%, -50%);
-  width: 26%;
-  height: auto;
-  object-fit: contain;
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  margin: 0;
+  overflow: hidden;
+  touch-action: manipulation;
+  z-index: 1;
 }
 .member-circle .member-slot {
   position: absolute;
-  width: 27%;
+  width: clamp(150px, 38vw, 175px);
   transform: translate(-50%, -50%);
   padding: 0;
   border: none;
   background: none;
   cursor: pointer;
   line-height: 0;
+  will-change: left, top;
+  transition: transform 0.15s ease;
 }
 .member-circle .member-avatar {
   width: 100%;
@@ -210,10 +211,66 @@ body {
   border-radius: 50%;
   object-fit: cover;
   display: block;
-  transition: transform 0.15s ease;
+  animation: member-bob 1.6s ease-in-out infinite;
 }
-.member-circle .member-slot:hover .member-avatar { transform: scale(1.07); }
-.member-circle .member-slot:active .member-avatar { transform: scale(0.97); }
+.member-circle .member-slot:nth-child(2n) .member-avatar { animation-duration: 2.1s; animation-delay: -0.8s; }
+.member-circle .member-slot:nth-child(3n) .member-avatar { animation-duration: 1.3s; animation-delay: -0.4s; }
+.member-circle .member-slot:hover {
+  transform: translate(-50%, -50%) scale(1.18) rotate(6deg);
+  z-index: 2;
+}
+.member-circle .member-slot:active { transform: translate(-50%, -50%) scale(0.92); }
+.member-circle .member-slot--logo { cursor: default; }
+.member-circle .member-slot--logo .member-avatar { object-fit: contain; }
+.member-circle .member-slot.pop {
+  animation: member-pop 0.32s cubic-bezier(0.34, 1.56, 0.64, 1);
+  z-index: 2;
+}
+@keyframes member-pop {
+  0% { transform: translate(-50%, -50%) scale(1, 1); }
+  30% { transform: translate(-50%, -50%) scale(1.28, 0.78); }
+  60% { transform: translate(-50%, -50%) scale(0.86, 1.16); }
+  100% { transform: translate(-50%, -50%) scale(1, 1); }
+}
+.member-circle .spark {
+  position: absolute;
+  pointer-events: none;
+  z-index: 3;
+  border-radius: 50%;
+}
+.member-circle .spark-ring {
+  width: 18px;
+  height: 18px;
+  margin: -9px 0 0 -9px;
+  border: 2px solid rgba(120, 105, 80, 0.55);
+  animation: spark-ring 0.5s ease-out forwards;
+}
+.member-circle .spark-dot {
+  width: 7px;
+  height: 7px;
+  margin: -3.5px 0 0 -3.5px;
+  background: rgba(150, 130, 95, 0.75);
+  animation: spark-dot 0.5s ease-out forwards;
+}
+@keyframes spark-ring {
+  0% { transform: scale(0.3); opacity: 0.8; }
+  100% { transform: scale(2.8); opacity: 0; }
+}
+@keyframes spark-dot {
+  0% { transform: translate(0, 0) scale(1); opacity: 0.9; }
+  100% { transform: translate(var(--dx), var(--dy)) scale(0.2); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .member-circle .member-slot.pop { animation: none; }
+  .member-circle .spark { display: none; }
+}
+@keyframes member-bob {
+  0%, 100% { transform: translateY(0) rotate(-7deg); }
+  50% { transform: translateY(-10px) rotate(7deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .member-circle .member-avatar { animation: none; }
+}
 
 /* Password Modal */
 .modal-overlay {
